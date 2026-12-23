@@ -111,6 +111,9 @@ jobs:
         uses: dtolnay/rust-toolchain@1.77.2
         with:
           targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+      - name: Rust unit tests
+        working-directory: native-rust
+        run: cargo test --lib
       - name: Build x64
         working-directory: native-rust
         run: cargo build --release --target x86_64-pc-windows-msvc
