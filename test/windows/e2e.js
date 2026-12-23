@@ -225,7 +225,8 @@ async function installed(w) {
   // Удаление при работающей программе: она обязана закрыться и вернуть прокси.
   const un = path.join(dir, 'Uninstall Volna.exe');
   execFileSync(un, ['/S'], { timeout: 120000 });
-  await until('папка удалена', () => !fs.existsSync(exe), 60000);
+  await until('папка удалена', () => !fs.existsSync(dir), 60000);
+  assert.equal(running('Volna.exe'), 0);
   assert.equal(proxy(), '');
   assert.equal(reg('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'Volna'), null);
   assert.equal(reg('HKCU\\Software\\Classes\\volna\\shell\\open\\command'), null);

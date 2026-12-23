@@ -1,27 +1,54 @@
 ; Дополнения к установщику electron-builder.
 
-!include "getProcessInfo.nsh"
-Var pid
+; Стандартная проверка electron-builder ищет процесс по имени через cmd и на
+; деле его не находит. Поэтому смотрим, заняты ли сами файлы программы:
+; CreateFile на запись даёт ошибку 32, пока файл запущен.
+!macro volnaCheckFile FILE OUT
+  System::Call 'kernel32::CreateFileW(w "${FILE}", i 0x40000000, i 7, p 0, i 3, i 0, p 0) p .r1 ?e'
+  Pop $2
+  ${if} $1 == -1
+    ${if} $2 == 32
+      StrCpy ${OUT} 1
+    ${endIf}
+  ${else}
+    System::Call 'kernel32::CloseHandle(p r1)'
+  ${endIf}
+!macroend
+
+!macro volnaCheckBusy OUT
+  StrCpy ${OUT} 0
+  !insertmacro volnaCheckFile "$INSTDIR\${APP_EXECUTABLE_FILENAME}" ${OUT}
+  !insertmacro volnaCheckFile "$INSTDIR\resources\core\xray.exe" ${OUT}
+  !insertmacro volnaCheckFile "$INSTDIR\resources\core\volna-helper.exe" ${OUT}
+!macroend
 
 ; Просим программу закрыться самой: так она вернёт настройки прокси и DNS.
-; Обычное снятие задачи остаётся запасным вариантом.
+; Через 12 секунд снимаем задачу, настройки тогда вернёт помощник.
 !macro customCheckAppRunning
-  !insertmacro FIND_PROCESS "${APP_EXECUTABLE_FILENAME}" $R0
-  ${if} $R0 == 0
-  ${andIf} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
-    ExecWait '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit'
-    StrCpy $R2 0
-    ${while} $R2 < 20
-      !insertmacro FIND_PROCESS "${APP_EXECUTABLE_FILENAME}" $R0
-      ${if} $R0 != 0
+  !insertmacro volnaCheckBusy $R0
+  ${if} $R0 == 1
+    ${if} ${FileExists} "$INSTDIR\${APP_EXECUTABLE_FILENAME}"
+      ExecWait '"$INSTDIR\${APP_EXECUTABLE_FILENAME}" --quit'
+    ${endIf}
+    StrCpy $R1 0
+    ${while} $R1 < 40
+      !insertmacro volnaCheckBusy $R0
+      ${if} $R0 == 0
         ${break}
       ${endIf}
+      ${if} $R1 == 24
+        nsExec::Exec '"$SYSDIR\taskkill.exe" /f /im "${APP_EXECUTABLE_FILENAME}"'
+        Pop $1
+      ${endIf}
       Sleep 500
-      IntOp $R2 $R2 + 1
+      IntOp $R1 $R1 + 1
     ${endWhile}
-    Sleep 700
+    ${if} $R0 == 1
+      MessageBox MB_OK|MB_ICONEXCLAMATION "Volna не закрывается. Выйдите из неё через значок возле часов и запустите установку или удаление ещё раз." /SD IDOK
+      SetErrorLevel 2
+      Quit
+    ${endIf}
   ${endIf}
-  !insertmacro _CHECK_APP_RUNNING
 !macroend
 
 !macro customUnInstall
