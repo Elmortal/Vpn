@@ -1,0 +1,27 @@
+{
+  "name": "volna",
+  "productName": "Volna",
+  "version": "1.0.0",
+  "description": "VPN-клиент для Windows 7 и новее на ядре Xray",
+  "author": "Elmortal",
+  "private": true,
+  "main": "src/main/main.js",
+  "volna": {
+    "repo": "Elmortal/Vpn",
+    "xray": "v26.12.22"
+  },
+  "scripts": {
+    "vendor": "node scripts/vendor.js",
+    "preview": "node scripts/vendor.js && node dev/preview.js",
+    "start": "node scripts/vendor.js && electron .",
+    "test": "node --test test/links.test.js test/service.test.js test/updater.test.js test/xray.test.js",
+    "dist": "node scripts/vendor.js && node scripts/package.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/golos-text": "5.3.1",
+    "country-flag-icons": "1.6.20",
+    "electron": "22.3.27",
+    "electron-builder": "24.13.3",
+    "twemoji-colr-font": "15.0.3"
+  }
+}

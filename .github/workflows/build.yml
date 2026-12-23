@@ -1,0 +1,127 @@
+name: Сборка
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    # Образ 2022 выбран намеренно: его компилятор ещё собирает под Windows 7.
+    runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run vendor
+      - run: node scripts/core.js
+      - name: Помощник
+        shell: cmd
+        run: scripts\helper.cmd
+      - name: Тесты
+        timeout-minutes: 6
+        shell: bash
+        run: |
+          mkdir -p e2e
+          npm test 2>&1 | tee e2e/tests.txt
+          node --test test/windows/helper.test.js 2>&1 | tee e2e/helper.txt
+          VOLNA_TEST_ARCH=ia32 node --test test/windows/helper.test.js 2>&1 | tee e2e/helper32.txt
+      - name: Сборка
+        id: pack
+        shell: bash
+        run: |
+          node scripts/package.js 2>&1 | tee e2e/package.txt
+          7z x release/*-portable-x64.zip -odist-check/x64 > /dev/null
+          7z x release/*-portable-x86.zip -odist-check/x86 > /dev/null
+      - name: Следующая версия для проверки обновления
+        shell: bash
+        env:
+          VOLNA_VERSION: 99.0.0
+          VOLNA_ARCH: x64
+          VOLNA_ONLY: update,portable
+          VOLNA_OUT: release-next
+        run: node scripts/package.js 2>&1 | tee e2e/package-next.txt
+      - name: Файлы подходят для Windows 7
+        shell: bash
+        run: node test/windows/win7.js dist-check 2>&1 | tee e2e/win7.txt
+      - name: Проверка на Windows
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
+        timeout-minutes: 15
+        shell: bash
+        run: node test/windows/e2e.js release release-next
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Volna
+          path: release/
+          if-no-files-found: ignore
+      - name: Отчёт
+        if: always()
+        shell: bash
+        run: bash test/windows/report.sh build
+
+  tun:
+    needs: build
+    if: ${{ !cancelled() }}
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/core.js
+      - uses: actions/download-artifact@v4
+        with:
+          name: Volna
+          path: release
+      - shell: bash
+        run: |
+          export NET_IFACE="$(powershell -NoProfile -Command "(Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Sort-Object RouteMetric | Select-Object -First 1).InterfaceAlias" | tr -d '\r')"
+          echo "$NET_IFACE"
+          node test/windows/e2e.js release '' tun
+      - name: Отчёт
+        if: always()
+        shell: bash
+        run: bash test/windows/report.sh tun
+
+  publish:
+    needs: [build, tun]
+    if: ${{ success() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Volna
+          path: release
+      - name: Опубликовать релиз
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Релиз $TAG уже существует — повторно не публикую"
+          else
+            gh release create "$TAG" release/* --title "Volna $VERSION" --notes-file CHANGELOG.md
+          fi
