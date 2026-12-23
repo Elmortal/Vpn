@@ -1,33 +1,41 @@
 # Volna Native — Rust prototype
 
-This is an isolated proof of concept for a native Win32 UI. It is intentionally
-separate from the production Electron application and does not start, stop, or
-configure Xray yet.
+The Rust branch is an isolated migration track. The production Electron client
+is unchanged and remains the reference implementation until feature parity and
+real Windows 7 tests are complete.
 
-## Why Win32 first
+## Architecture in this stage
 
-Windows 7 is a hard compatibility requirement. This prototype avoids Electron,
-WebView2, and newer UI frameworks; it creates its window and controls using the
-Windows API directly. Rust 1.77.2 is pinned as the initial toolchain baseline
-for testing the Windows 7 target.
+- Native window: Win32 API, no Chromium or WebView2 dependency.
+- settings: validated settings model and backup-aware JSON persistence.
+- port: TCP + UDP port selection with loopback/LAN binding support.
+- helper: line-based IPC compatible with the existing volna-helper.exe
+  (proxy save/restore, process tracking, graceful process interruption).
+- xray: starts Xray with JSON sent over stdin, waits for its readiness and
+  stops it through the helper before falling back to forced termination.
+- engine: coordinates Xray and system proxy activation/deactivation.
 
-## Build
+The modules are not yet wired into the window's controls. The current native
+window is still a UI smoke-test; this branch is not a usable replacement VPN.
 
-Run from this directory in a Visual Studio 2022 developer environment:
+## Build and tests
 
-```powershell
-cargo build --release --target x86_64-pc-windows-msvc
-cargo build --release --target i686-pc-windows-msvc
-```
+From this directory in a Visual Studio developer environment:
 
-The executable is only a UI smoke-test. It is not a replacement VPN client.
-Before porting production features, verify both binaries with the repository's
-PE/Windows 7 compatibility checker and on a real Windows 7 SP1 machine.
+    cargo test --lib
+    cargo build --release --target x86_64-pc-windows-msvc
+    cargo build --release --target i686-pc-windows-msvc
 
-## Next stages
+GitHub Actions runs unit tests, builds both architectures, and runs the
+repository PE import/subsystem compatibility check. That check is necessary
+but not sufficient: Windows 7 SP1 x86/x64 manual testing is still required.
 
-1. Confirm x86 and x64 binaries build and pass the PE import/subsystem check.
-2. Add Rust modules for configuration, process lifecycle, proxy helper IPC,
-   and update verification while keeping the existing C helper unchanged.
-3. Port the UI and only then replace the Electron shell after feature parity
-   and Windows 7 testing.
+## Migration order
+
+1. Validate both Rust builds and Windows 7 binary compatibility.
+2. Port the Xray config builder and profile parsing, preserving existing
+   subscription formats and settings.
+3. Wire the native UI to the Rust engine and helper.
+4. Port tray, startup, elevation, TUN, and updater behavior.
+5. Compare behavior and resource use against Electron before considering
+   replacement. Keep the existing client available until acceptance tests pass.
