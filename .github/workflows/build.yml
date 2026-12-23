@@ -101,6 +101,34 @@ jobs:
         shell: bash
         run: bash test/windows/report.sh tun
 
+  rust-prototype:
+    if: ${{ github.ref == 'refs/heads/volna/rust-native-prototype' }}
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Rust 1.77.2
+        uses: dtolnay/rust-toolchain@1.77.2
+        with:
+          targets: x86_64-pc-windows-msvc, i686-pc-windows-msvc
+      - name: Build x64
+        working-directory: native-rust
+        run: cargo build --release --target x86_64-pc-windows-msvc
+      - name: Build x86
+        working-directory: native-rust
+        run: cargo build --release --target i686-pc-windows-msvc
+      - name: Check Windows 7 PE compatibility
+        shell: pwsh
+        run: |
+          node test/windows/win7.js native-rust/target/x86_64-pc-windows-msvc/release
+          node test/windows/win7.js native-rust/target/i686-pc-windows-msvc/release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: volna-rust-native-prototype
+          path: |
+            native-rust/target/x86_64-pc-windows-msvc/release/volna-native.exe
+            native-rust/target/i686-pc-windows-msvc/release/volna-native.exe
+
   publish:
     needs: [build, tun]
     if: ${{ success() && github.ref == 'refs/heads/main' }}
