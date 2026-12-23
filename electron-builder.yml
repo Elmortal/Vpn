@@ -1,0 +1,37 @@
+appId: app.vantage.client
+productName: Vantage
+copyright: © 2026 Elmortal
+directories:
+  output: dist
+  buildResources: packaging
+electronLanguages: [ru, en-US]
+files:
+  - package.json
+  - src/**
+  - assets/*.ico
+asar: true
+npmRebuild: false
+extraResources:
+  - from: resources/core/${arch}
+    to: core
+extraFiles:
+  - from: THIRD-PARTY.txt
+    to: THIRD-PARTY.txt
+win:
+  icon: assets/icon.ico
+  target:
+    - target: nsis
+      arch: [x64, ia32]
+  requestedExecutionLevel: asInvoker
+nsis:
+  artifactName: Vantage-Setup-${version}.exe
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  differentialPackage: false
+  installerLanguages: [ru_RU, en_US]
+  include: packaging/installer.nsh
+  installerIcon: assets/icon.ico
+  uninstallerIcon: assets/icon.ico
+  deleteAppDataOnUninstall: false
+publish: null

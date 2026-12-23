@@ -1,0 +1,5 @@
+@font-face { font-family: 'Golos Text'; src: url('vendor/golos-cyrillic.woff2') format('woff2'); font-weight: 400 900; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Golos Text'; src: url('vendor/golos-latin.woff2') format('woff2'); font-weight: 400 900; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 0 28px; box-sizing: border-box; background: #0f2a33; color: #eef6f6; font: 500 18px/1.4 'Golos Text', 'Segoe UI', sans-serif; user-select: none; }
+p { margin: 0; }
+.sub { font-size: 13px; font-weight: 400; color: #a5c0c4; }
