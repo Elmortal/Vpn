@@ -57,7 +57,19 @@ const desktop = (name) => {
     log(`снимок экрана не удался: ${e.message.split('\n')[0]}`);
   }
 };
-const versionIn = (dir) => JSON.parse(require('@electron/asar').extractFile(path.join(dir, 'resources', 'app.asar'), 'package.json')).version;
+const asar = require('@electron/asar');
+function versionIn(dir) {
+  const file = path.join(dir, 'resources', 'app.asar');
+  asar.uncache(file); // иначе после обновления виден прежний файл
+  return JSON.parse(asar.extractFile(file, 'package.json')).version;
+}
+// Внутренние ошибки программа пишет в error.log. Его быть не должно.
+function noCrashes(dataDir, name) {
+  for (const f of ['update.log', 'error.log']) {
+    if (fs.existsSync(path.join(dataDir, f))) fs.copyFileSync(path.join(dataDir, f), path.join(out, `${name}-${f}`));
+  }
+  assert.equal(fs.existsSync(path.join(dataDir, 'error.log')), false, `${name}: в error.log есть ошибки`);
+}
 
 async function world() {
   const c = S.cert();
@@ -160,6 +172,7 @@ async function portable(w, arch) {
     page.close();
     await close(exe);
   }
+  noCrashes(path.join(dir, 'data'), `portable-${arch}`);
 }
 
 async function update(page, w, dir, name) {
@@ -217,6 +230,7 @@ async function installed(w) {
   assert.equal(reg('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'Volna'), null);
   assert.equal(reg('HKCU\\Software\\Classes\\volna\\shell\\open\\command'), null);
   assert.ok(fs.existsSync(path.join(process.env.APPDATA, 'Volna', 'servers.json')));
+  noCrashes(path.join(process.env.APPDATA, 'Volna'), 'setup');
   log('удаление: чисто, прокси возвращён, серверы остались в профиле');
 }
 
@@ -261,6 +275,7 @@ async function tun(w) {
     page.close();
     await close(exe);
   }
+  noCrashes(path.join(path.dirname(exe), 'data'), 'tun');
   await until('маршрут убран', () => !/Volna/.test(routes()));
   log(`TUN: маршруты после: ${routes()}`);
 }
