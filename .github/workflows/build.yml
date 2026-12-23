@@ -1,0 +1,19 @@
+name: build
+on:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - shell: bash
+        run: |
+          node -v; python --version; gcc --version | head -1; ls "/c/Program Files (x86)/NSIS" | head -3
+          sha=$(echo "hello from windows" | base64 -w0 | jq -Rs '{content: ., encoding: "base64"}' | gh api repos/$GITHUB_REPOSITORY/git/blobs --input - -q .sha)
+          echo "::notice title=blob::$sha"
+        env:
+          GH_TOKEN: ${{ github.token }}
