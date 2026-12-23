@@ -278,7 +278,7 @@ dialog .actions .btn:first-child:nth-last-child(3) { margin-right: auto; }
 .sea {
   background:
     radial-gradient(ellipse at 48% 42%, rgba(255,255,255,.48), transparent 48%),
-    linear-gradient(155deg, var(--sky), color-mix(in srgb, var(--sky) 78%, var(--accent) 22%));
+    linear-gradient(155deg, var(--sky), var(--pick));
   border-right: 1px solid var(--line);
 }
 .brand {
