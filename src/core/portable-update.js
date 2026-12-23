@@ -42,14 +42,14 @@ async function retry(fn, times = 40) {
   }
 }
 
-async function copyTree(from, to, fs) {
-  const st = await fs.promises.stat(from);
-  if (st.isDirectory()) {
-    await fs.promises.mkdir(to, { recursive: true });
-    for (const name of await fs.promises.readdir(from)) await copyTree(path.join(from, name), path.join(to, name), fs);
-  } else {
-    await retry(() => fs.promises.copyFile(from, to));
+async function list(dir, fs, rel = '') {
+  const out = [];
+  for (const e of await fs.promises.readdir(path.join(dir, rel), { withFileTypes: true })) {
+    const name = path.join(rel, e.name);
+    if (e.isDirectory()) out.push(...await list(dir, fs, name));
+    else out.push(name);
   }
+  return out;
 }
 
 async function apply({ from, target, pid, fs, log = () => {} }) {
@@ -60,24 +60,34 @@ async function apply({ from, target, pid, fs, log = () => {} }) {
   await fs.promises.rm(backup, { recursive: true, force: true, maxRetries: 5 });
   await fs.promises.mkdir(backup, { recursive: true });
 
-  const old = (await fs.promises.readdir(target)).filter((n) => !KEEP.has(n));
+  // Заменяются только файлы, которые есть в новой версии. Рядом может лежать
+  // что угодно: архив иногда распаковывают прямо в «Загрузки».
+  const files = (await list(from, fs)).filter((f) => !KEEP.has(f.split(path.sep)[0]));
   const moved = [];
   const placed = [];
+  const made = [];
   try {
-    for (const name of old) {
-      await retry(() => fs.promises.rename(path.join(target, name), path.join(backup, name)));
-      moved.push(name);
+    for (const f of files) {
+      await fs.promises.mkdir(path.dirname(path.join(backup, f)), { recursive: true });
+      try {
+        await retry(() => fs.promises.rename(path.join(target, f), path.join(backup, f)));
+        moved.push(f);
+      } catch (e) {
+        if (e.code !== 'ENOENT') throw e; // в прежней версии такого файла не было
+      }
     }
-    for (const name of await fs.promises.readdir(from)) {
-      if (KEEP.has(name)) continue;
-      placed.push(name);
-      await copyTree(path.join(from, name), path.join(target, name), fs);
+    for (const f of files) {
+      const dir = await fs.promises.mkdir(path.dirname(path.join(target, f)), { recursive: true });
+      if (dir) made.push(dir);
+      placed.push(f);
+      await retry(() => fs.promises.copyFile(path.join(from, f), path.join(target, f)));
     }
     log('Файлы обновлены');
   } catch (e) {
     log(`Ошибка обновления: ${e.message}. Возвращаю прежнюю версию`);
-    for (const name of placed) await fs.promises.rm(path.join(target, name), { recursive: true, force: true, maxRetries: 5 });
-    for (const name of moved) await retry(() => fs.promises.rename(path.join(backup, name), path.join(target, name)));
+    for (const f of placed) await fs.promises.rm(path.join(target, f), { force: true, maxRetries: 5 });
+    for (const dir of made) await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 5 });
+    for (const f of moved) await retry(() => fs.promises.rename(path.join(backup, f), path.join(target, f)));
     throw e;
   }
 }

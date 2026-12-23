@@ -1,7 +1,8 @@
 'use strict';
 
 // Полный путь пользователя на настоящей Windows, с готовыми файлами релиза:
-//   node test/windows/e2e.js <папка релиза> <папка следующей версии> [tun]
+//   node test/windows/e2e.js <папка релиза> <папка следующей версии> [tun|github]
+// С github обновление приходит с настоящего адреса, как у пользователей.
 
 const assert = require('node:assert');
 const { execFile, execFileSync, spawn } = require('child_process');
@@ -114,7 +115,7 @@ async function world() {
 const viaSystemProxy = (w) => psAsync(`$c=New-Object Net.WebClient; $c.Encoding=[Text.Encoding]::UTF8; $c.DownloadString('http://${HOST}:${w.webPort}/')`);
 
 function launch(exe, w, extra = []) {
-  return spawn(exe, ['--remote-debugging-port=9333', ...extra], { env: { ...process.env, VANTAGE_FEED: w.feed }, detached: true, stdio: 'ignore' });
+  return spawn(exe, ['--remote-debugging-port=9333', ...extra], { env: { ...process.env, VANTAGE_FEED: mode === 'github' ? '' : w.feed }, detached: true, stdio: 'ignore' });
 }
 
 async function connectByHand(page, w, name) {
@@ -163,7 +164,14 @@ async function portable(w, arch) {
     await page.eval('document.getElementById("power").click()');
     await page.until('document.getElementById("sea").dataset.state === "on"');
     if (w.next) {
+      // Чужие файлы в папке программы обновление не трогает.
+      const mine = [path.join(dir, 'отчёт.docx'), path.join(dir, 'Фото', '1.jpg'), path.join(dir, 'resources', 'заметка.txt')];
+      fs.mkdirSync(path.join(dir, 'Фото'));
+      for (const f of mine) fs.writeFileSync(f, 'моё');
       await update(page, w, dir, 'портативная');
+      await until('временные файлы обновления убраны', () => !fs.existsSync(path.join(dir, 'data', 'update', 'backup')));
+      for (const f of mine) assert.equal(fs.readFileSync(f, 'utf8'), 'моё');
+      log('портативная: чужие файлы в папке программы остались на месте');
       assert.ok(fs.existsSync(path.join(dir, 'data', 'servers.json')));
       assert.ok(fs.existsSync(path.join(dir, 'portable.txt')));
     }
