@@ -8,7 +8,7 @@ const http = require('http');
 const os = require('os');
 const path = require('path');
 const S = require('./support');
-const { Service } = require('../src/core/service');
+const { Service, choosePort } = require('../src/core/service');
 const { delay } = require('../src/core/core-process');
 
 const skip = S.xray ? false : 'нет ядра Xray (XRAY_BIN)';
@@ -67,6 +67,26 @@ const until = async (fn, ms = 12000) => {
   }
   throw new Error('Не дождались');
 };
+
+
+test('запасной порт сохраняет интерфейс LAN', async () => {
+  const calls = [];
+  const port = await choosePort({ port: 10808, allowLan: true }, async (preferred, host) => {
+    calls.push([preferred, host]);
+    if (preferred) throw new Error('порт занят');
+    return 43210;
+  });
+  assert.equal(port, 43210);
+  assert.deepEqual(calls, [[10808, '0.0.0.0'], [undefined, '0.0.0.0']]);
+
+  const localCalls = [];
+  await choosePort({ port: 10808, allowLan: false }, async (preferred, host) => {
+    localCalls.push([preferred, host]);
+    if (preferred) throw new Error('порт занят');
+    return 43211;
+  });
+  assert.deepEqual(localCalls, [[10808, '127.0.0.1'], [undefined, '127.0.0.1']]);
+});
 
 test('подключение, проверка, трафик, отключение', { skip, timeout: 40000 }, async () => {
   const t = await trojan();
