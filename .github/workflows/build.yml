@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: build-${{ github.ref }}
@@ -100,3 +100,28 @@ jobs:
         if: always()
         shell: bash
         run: bash test/windows/report.sh tun
+
+  publish:
+    needs: [build, tun]
+    if: ${{ success() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Volna
+          path: release
+      - name: Опубликовать релиз
+        shell: bash
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          TAG="v$VERSION"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Релиз $TAG уже существует — повторно не публикую"
+          else
+            gh release create "$TAG" release/* --title "Volna $VERSION" --notes-file CHANGELOG.md
+          fi
