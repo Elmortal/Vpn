@@ -1,19 +1,92 @@
-name: build
+name: Сборка
 on:
   push:
     branches: ['**']
   workflow_dispatch:
+
 permissions:
   contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  probe:
+  build:
+    # Образ 2022 выбран намеренно: его компилятор ещё собирает под Windows 7.
     runs-on: windows-2022
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run vendor
+      - run: node scripts/core.js
+      - name: Помощник
+        shell: cmd
+        run: scripts\helper.cmd
+      - name: Тесты
+        id: tests
+        shell: bash
+        run: |
+          mkdir -p e2e
+          npm test 2>&1 | tee e2e/tests.txt
+          node --test test/windows/helper.test.js 2>&1 | tee e2e/helper.txt
+          VOLNA_TEST_ARCH=ia32 node --test test/windows/helper.test.js 2>&1 | tee e2e/helper32.txt
+      - name: Сборка
+        shell: bash
+        run: node scripts/package.js 2>&1 | tee e2e/package.txt
+      - name: Следующая версия для проверки обновления
+        shell: bash
+        env:
+          VOLNA_VERSION: 99.0.0
+          VOLNA_ARCH: x64
+          VOLNA_ONLY: update,portable
+          VOLNA_OUT: release-next
+        run: node scripts/package.js 2>&1 | tee e2e/package-next.txt
+      - name: Проверка на Windows
+        shell: bash
+        run: node test/windows/e2e.js release release-next
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Volna
+          path: release/
+          if-no-files-found: ignore
+      - name: Отчёт
+        if: always()
+        shell: bash
+        run: bash test/windows/report.sh build
+
+  tun:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/core.js
+      - uses: actions/download-artifact@v4
+        with:
+          name: Volna
+          path: release
       - shell: bash
         run: |
-          node -v; python --version; gcc --version | head -1; ls "/c/Program Files (x86)/NSIS" | head -3
-          sha=$(echo "hello from windows" | base64 -w0 | jq -Rs '{content: ., encoding: "base64"}' | gh api repos/$GITHUB_REPOSITORY/git/blobs --input - -q .sha)
-          echo "::notice title=blob::$sha"
-        env:
-          GH_TOKEN: ${{ github.token }}
+          export NET_IFACE="$(powershell -NoProfile -Command "(Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Sort-Object RouteMetric | Select-Object -First 1).InterfaceAlias" | tr -d '\r')"
+          echo "$NET_IFACE"
+          node test/windows/e2e.js release '' tun
+      - name: Отчёт
+        if: always()
+        shell: bash
+        run: bash test/windows/report.sh tun

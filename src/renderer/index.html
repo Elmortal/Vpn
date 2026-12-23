@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'">
+<meta name="viewport" content="width=device-width">
+<title>Volna</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sea" id="sea" data-state="off">
+  <canvas id="water" aria-hidden="true"></canvas>
+  <div class="brand">Volna</div>
+  <div class="head" aria-live="polite">
+    <h1 id="status">Отключено</h1>
+    <p id="substatus"></p>
+  </div>
+  <button class="buoy" id="power" type="button">
+    <span class="spin" aria-hidden="true"></span>
+    <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 7v16"/><path d="M14.6 13.4a15 15 0 1 0 18.8 0"/></svg>
+  </button>
+  <div class="deep" id="deep">
+    <div class="who" id="who"></div>
+    <dl class="meters">
+      <div><dt>Загрузка</dt><dd id="down">0 Б/с</dd></div>
+      <div><dt>Отдача</dt><dd id="up">0 Б/с</dd></div>
+    </dl>
+    <div class="quick">
+      <button type="button" id="mode" aria-haspopup="menu"></button>
+      <button type="button" id="route" aria-haspopup="menu"></button>
+    </div>
+  </div>
+</aside>
+<main>
+  <header class="bar">
+    <nav id="tabs" role="tablist">
+      <button type="button" role="tab" data-tab="servers">Серверы</button>
+      <button type="button" role="tab" data-tab="settings">Настройки</button>
+      <button type="button" role="tab" data-tab="log">Журнал</button>
+    </nav>
+    <div class="wc">
+      <button type="button" id="min" aria-label="Свернуть"><svg viewBox="0 0 12 12"><path d="M2 6.5h8"/></svg></button>
+      <button type="button" id="max" aria-label="Развернуть"><svg viewBox="0 0 12 12"><path d="M2.5 2.5h7v7h-7z"/></svg></button>
+      <button type="button" id="close" aria-label="Закрыть"><svg viewBox="0 0 12 12"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg></button>
+    </div>
+  </header>
+  <div id="notice"></div>
+  <section id="servers" class="view" role="tabpanel" aria-label="Серверы"></section>
+  <section id="settings" class="view" role="tabpanel" aria-label="Настройки" hidden></section>
+  <section id="log" class="view" role="tabpanel" aria-label="Журнал" hidden></section>
+  <div id="toasts" role="status"></div>
+</main>
+<script src="ui.js"></script>
+<script src="sea.js"></script>
+<script src="servers.js"></script>
+<script src="settings.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

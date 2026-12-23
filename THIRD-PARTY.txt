@@ -1,0 +1,9 @@
+Volna includes these third-party components:
+
+Xray-core         https://github.com/XTLS/Xray-core          MPL-2.0 (resources/core/LICENSE)
+Xray-rules-dat    https://github.com/XTLS/Xray-rules-dat     GPL-3.0
+Wintun            https://www.wintun.net                     Prebuilt Binaries License (resources/core/LICENSE-Wintun)
+Electron          https://github.com/electron/electron       MIT (LICENSE.electron.txt, LICENSES.chromium.html)
+Golos Text        https://github.com/googlefonts/golos-text  OFL-1.1
+Twemoji           https://github.com/jdecked/twemoji         graphics CC-BY 4.0; font build OFL-1.1
+country-flag-icons https://gitlab.com/catamphetamine/country-flag-icons  MIT

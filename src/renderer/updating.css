@@ -1,0 +1,4 @@
+@font-face { font-family: 'Golos Text'; src: url('vendor/golos-cyrillic.woff2') format('woff2'); font-weight: 400 900; }
+body { margin: 0; height: 100vh; display: flex; flex-direction: column; justify-content: center; padding: 0 28px; box-sizing: border-box; background: #0f2a33; color: #eef6f6; font: 500 18px/1.4 'Golos Text', 'Segoe UI', sans-serif; user-select: none; }
+p { margin: 0; }
+.sub { font-size: 13px; font-weight: 400; color: #a5c0c4; }
