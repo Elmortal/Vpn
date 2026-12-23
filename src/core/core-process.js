@@ -1,14 +1,17 @@
 'use strict';
 
 const { spawn } = require('child_process');
+const dgram = require('dgram');
 const { EventEmitter } = require('events');
 const net = require('net');
 const path = require('path');
 
 const delay = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
-function freePort(preferred, host = '127.0.0.1') {
-  const attempt = (port) => new Promise((resolve, reject) => {
+// Порт нужен сразу для TCP и UDP: ядро открывает оба. В Windows они заняты
+// порознь, а часть диапазонов зарезервирована системой.
+async function freePort(preferred, host = '127.0.0.1') {
+  const tcp = (port) => new Promise((resolve, reject) => {
     const s = net.createServer();
     s.once('error', reject);
     s.listen({ port, host, exclusive: true }, () => {
@@ -16,7 +19,27 @@ function freePort(preferred, host = '127.0.0.1') {
       s.close(() => resolve(got));
     });
   });
-  return preferred ? attempt(preferred).catch(() => attempt(0)) : attempt(0);
+  const udp = (port) => new Promise((resolve, reject) => {
+    const s = dgram.createSocket('udp4');
+    s.once('error', (e) => {
+      s.close();
+      reject(e);
+    });
+    s.bind({ port, address: host, exclusive: true }, () => s.close(() => resolve(port)));
+  });
+  const both = async (port) => udp(await tcp(port));
+  if (preferred) {
+    try {
+      return await both(preferred);
+    } catch { /* занят, берём любой свободный */ }
+  }
+  for (let i = 0; ; i++) {
+    try {
+      return await both(0);
+    } catch (e) {
+      if (i > 30) throw e;
+    }
+  }
 }
 
 function canConnect(port, timeout = 400) {

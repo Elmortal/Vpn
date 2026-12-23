@@ -15,7 +15,7 @@
     "preview": "node scripts/vendor.js && node dev/preview.js",
     "start": "node scripts/vendor.js && electron .",
     "test": "node --test test/links.test.js test/service.test.js test/updater.test.js test/xray.test.js",
-    "dist": "node scripts/vendor.js && electron-builder --win"
+    "dist": "node scripts/vendor.js && node scripts/package.js"
   },
   "devDependencies": {
     "@fontsource-variable/golos-text": "5.3.1",
