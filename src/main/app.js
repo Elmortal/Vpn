@@ -26,6 +26,17 @@ const exeDir = path.dirname(process.execPath);
 const root = path.join(__dirname, '..', '..');
 const asset = (...p) => path.join(root, 'assets', ...p);
 
+function launchDetached(file, args, cwd) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { cwd, detached: true, stdio: 'ignore', windowsHide: true });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve(child.pid);
+    });
+  });
+}
+
 function writable(dir) {
   try {
     fs.mkdirSync(dir, { recursive: true });
@@ -277,12 +288,12 @@ module.exports = async function start(args) {
       const from = await stage(file, updater.opts.dir, ofs);
       const exe = path.join(from, path.basename(process.execPath));
       await svc.disconnect();
-      spawn(exe, [`--apply-update=${exeDir}`, `--wait=${process.pid}`], { cwd: from, detached: true, stdio: 'ignore' }).unref();
+      await launchDetached(exe, [`--apply-update=${exeDir}`, `--wait=${process.pid}`], from);
     } else {
       const flags = ['/S', '--updated', '--force-run'];
       await svc.disconnect();
       if (writable(exeDir)) {
-        spawn(file, flags, { detached: true, stdio: 'ignore' }).unref();
+        await launchDetached(file, flags);
       } else {
         // Программа стоит в Program Files: нужен запрос прав.
         try {
