@@ -145,7 +145,7 @@
     readClipboard: () => 'vless://demo@example.net:443?security=reality#Демо',
     copyLink: () => true,
   };
-  window.volna = {
+  window.vantage = {
     on: (e, f) => { (listeners[e] = listeners[e] || []).push(f); },
     call: async (name, ...args) => {
       try {

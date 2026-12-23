@@ -49,7 +49,7 @@ class Page {
   }
 
   call(name, ...args) {
-    return this.eval(`window.volna.call(${JSON.stringify(name)}, ...${JSON.stringify(args)})`);
+    return this.eval(`window.vantage.call(${JSON.stringify(name)}, ...${JSON.stringify(args)})`);
   }
 
   async until(expression, timeout = 25000) {

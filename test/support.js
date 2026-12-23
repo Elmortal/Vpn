@@ -21,7 +21,7 @@ const run = (...args) => execFileSync(xray, args, { encoding: 'utf8' });
 let certCache;
 function cert() {
   if (!certCache) {
-    const j = JSON.parse(run('tls', 'cert', '-domain=test.volna', '-name=test.volna', '-expire=240h'));
+    const j = JSON.parse(run('tls', 'cert', '-domain=test.vantage', '-name=test.vantage', '-expire=240h'));
     const pem = j.certificate.join('\n');
     const der = Buffer.from(j.certificate.filter((l) => !l.startsWith('-----')).join(''), 'base64');
     certCache = {
@@ -55,7 +55,7 @@ function listen(server, host = '127.0.0.1') {
   return new Promise((resolve) => { server.listen(0, host, () => resolve(server.address().port)); });
 }
 
-async function webServer(body = 'volna-ok') {
+async function webServer(body = 'vantage-ok') {
   const s = http.createServer((req, res) => res.end(body));
   const port = await listen(s);
   return { port, close: () => s.close() };

@@ -79,7 +79,7 @@ V.settings = (() => {
       error: ['Повторить', () => V.call('updateCheck')],
     }[U.status];
     updateBox.replaceChildren(
-      h('div', {}, h('b', {}, `Volna ${about.version}${about.portable ? ', портативная' : ''}`), h('p', { class: U.status === 'error' ? 'err' : '' }, say)),
+      h('div', {}, h('b', {}, `Vantage ${about.version}${about.portable ? ', портативная' : ''}`), h('p', { class: U.status === 'error' ? 'err' : '' }, say)),
       act ? h(`button.btn${U.status === 'ready' ? '.main' : ''}`, { type: 'button', onclick: act[1] }, act[0]) : '',
     );
     if (U.notes && ['available', 'downloading', 'preparing', 'ready'].includes(U.status)) updateBox.append(h('p.notes', {}, U.notes));
@@ -105,13 +105,13 @@ V.settings = (() => {
         select('subHours', 'Обновлять подписки', 'Если провайдер задал свой срок, действует он.', [[0, 'Вручную'], [3, 'Каждые 3 часа'], [6, 'Каждые 6 часов'], [12, 'Каждые 12 часов'], [24, 'Раз в сутки']]),
         select('pingMethod', 'Как проверять серверы', 'Запрос через сервер показывает, что он действительно работает.', [['proxy', 'Запрос через сервер'], ['tcp', 'Только соединение']]),
         toggle('sendHwid', 'Сообщать код устройства', 'Провайдеры с лимитом устройств без него не отдают подписку. Передаются обезличенный код и версия Windows.'),
-        text('userAgent', 'User-Agent для подписок', 'Пусто: Volna. Некоторые провайдеры отдают разный список разным программам.', { placeholder: `Volna/${about.version}` })),
+        text('userAgent', 'User-Agent для подписок', 'Пусто: Vantage. Некоторые провайдеры отдают разный список разным программам.', { placeholder: `Vantage/${about.version}` })),
       section('Программа',
         select('theme', 'Оформление', null, [['system', 'Как в Windows'], ['light', 'Светлое'], ['dark', 'Тёмное']]),
         toggle('autostart', 'Запускать вместе с Windows'),
         toggle('startHidden', 'Запускать свёрнутой', 'При запуске вместе с Windows окно не появится, только значок возле часов.'),
         toggle('closeToTray', 'Сворачивать при закрытии', 'Крестик прячет окно, подключение остаётся.'),
-        toggle('happLinks', 'Открывать ссылки happ://', 'Кнопки «Добавить в Happ» на сайтах провайдеров будут открывать Volna.')),
+        toggle('happLinks', 'Открывать ссылки happ://', 'Кнопки «Добавить в Happ» на сайтах провайдеров будут открывать Vantage.')),
       section('Обновления',
         updateBox,
         toggle('autoUpdate', 'Скачивать обновления сами', 'Установка только по вашей кнопке.')),

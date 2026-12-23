@@ -1,5 +1,5 @@
-appId: app.volna.client
-productName: Volna
+appId: app.vantage.client
+productName: Vantage
 copyright: © 2026 Elmortal
 directories:
   output: dist
@@ -24,7 +24,7 @@ win:
       arch: [x64, ia32]
   requestedExecutionLevel: asInvoker
 nsis:
-  artifactName: Volna-Setup-${version}.exe
+  artifactName: Vantage-Setup-${version}.exe
   oneClick: false
   perMachine: false
   allowToChangeInstallationDirectory: true

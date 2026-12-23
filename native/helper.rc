@@ -9,12 +9,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Volna"
-      VALUE "FileDescription", "Volna helper: system proxy guard"
+      VALUE "CompanyName", "Vantage"
+      VALUE "FileDescription", "Vantage helper: system proxy guard"
       VALUE "FileVersion", "1.0.0"
-      VALUE "InternalName", "volna-helper"
-      VALUE "OriginalFilename", "volna-helper.exe"
-      VALUE "ProductName", "Volna"
+      VALUE "InternalName", "vantage-helper"
+      VALUE "OriginalFilename", "vantage-helper.exe"
+      VALUE "ProductName", "Vantage"
       VALUE "ProductVersion", "1.0.0"
     END
   END

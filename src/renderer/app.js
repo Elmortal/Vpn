@@ -140,8 +140,8 @@
   function notice() {
     let n = null;
     if (S.pendingRestart) n = ['Новые настройки заработают после переподключения', 'Переподключить', () => V.call('connect')];
-    else if (U && U.status === 'ready') n = [`Volna ${U.version} скачана`, 'Перезапустить и обновить', () => V.call('updateInstall')];
-    else if (U && U.status === 'available') n = [`Вышла Volna ${U.version}`, 'Скачать', () => V.call('updateDownload')];
+    else if (U && U.status === 'ready') n = [`Версия ${U.version} скачана`, 'Перезапустить и обновить', () => V.call('updateInstall')];
+    else if (U && U.status === 'available') n = [`Вышла версия ${U.version}`, 'Скачать', () => V.call('updateDownload')];
     const key = n ? n[0] : '';
     if (key === noticeKey) return;
     noticeKey = key;
@@ -197,16 +197,16 @@
     notice();
   }
 
-  window.volna.on('state', (s) => { if (S) render(s); });
-  window.volna.on('traffic', (t) => { if (S && S.conn.status === 'on') traffic(t); });
-  window.volna.on('log', (l) => logView.add(l));
-  window.volna.on('update', (u) => {
+  window.vantage.on('state', (s) => { if (S) render(s); });
+  window.vantage.on('traffic', (t) => { if (S && S.conn.status === 'on') traffic(t); });
+  window.vantage.on('log', (l) => logView.add(l));
+  window.vantage.on('update', (u) => {
     U = u;
     V.settings.update(u);
     if (S) notice();
   });
-  window.volna.on('window', windowState);
-  window.volna.on('toast', (t) => V.toast(t.text, t.kind));
+  window.vantage.on('window', windowState);
+  window.vantage.on('toast', (t) => V.toast(t.text, t.kind));
 
   const first = await V.call('state');
   U = first.update;

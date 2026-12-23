@@ -10,7 +10,7 @@ const S = require('../support');
 const { Helper } = require('../../src/core/helper');
 const { CoreProcess, freePort, delay } = require('../../src/core/core-process');
 
-const exe = path.join(__dirname, '..', '..', 'resources', 'core', process.env.VOLNA_TEST_ARCH || 'x64', 'volna-helper.exe');
+const exe = path.join(__dirname, '..', '..', 'resources', 'core', process.env.VANTAGE_TEST_ARCH || 'x64', 'vantage-helper.exe');
 const IE = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
 const ONCE = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce';
 
@@ -36,7 +36,7 @@ async function withOld(fn) {
   await h.setProxy(OLD[1], 'corp.example');
   execFileSync('taskkill', ['/F', '/PID', String(h.child.pid)], { stdio: 'ignore' });
   await delay(300);
-  execFileSync('reg', ['delete', 'HKCU\\Software\\Volna', '/f'], { stdio: 'ignore' });
+  execFileSync('reg', ['delete', 'HKCU\\Software\\Vantage', '/f'], { stdio: 'ignore' });
   try {
     await fn();
   } finally {
@@ -63,11 +63,11 @@ test('прокси включается и возвращается', async () =
     assert.equal(prev.server, OLD[1]);
     assert.equal(prev.bypass, 'corp.example');
     assert.deepEqual(proxy(), ['0x1', '127.0.0.1:10808']);
-    assert.match(reg(ONCE, 'VolnaProxyRestore'), /--undo$/);
+    assert.match(reg(ONCE, 'VantageProxyRestore'), /--undo$/);
     await h.clearProxy();
     assert.deepEqual(proxy(), OLD);
     assert.equal((await h.queryProxy()).bypass, 'corp.example');
-    assert.equal(reg(ONCE, 'VolnaProxyRestore'), null);
+    assert.equal(reg(ONCE, 'VantageProxyRestore'), null);
     h.stop();
   });
 });
@@ -92,11 +92,11 @@ test('отключение питания: настройки возвращае
     execFileSync('taskkill', ['/F', '/PID', String(h.child.pid)], { stdio: 'ignore' });
     await delay(300);
     assert.deepEqual(proxy(), ['0x1', '127.0.0.1:10808']);
-    const cmd = reg(ONCE, 'VolnaProxyRestore');
+    const cmd = reg(ONCE, 'VantageProxyRestore');
     execFileSync('cmd', ['/s', '/c', `"${cmd}"`], { windowsVerbatimArguments: true });
     await delay(500);
     assert.deepEqual(proxy(), OLD);
-    assert.equal(reg(ONCE, 'VolnaProxyRestore'), null);
+    assert.equal(reg(ONCE, 'VantageProxyRestore'), null);
   });
 });
 

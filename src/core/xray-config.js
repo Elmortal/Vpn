@@ -6,7 +6,7 @@ const { isIp } = require('./links');
 const { SERVICE } = require('./json-config');
 
 const TUN = {
-  name: 'Volna',
+  name: 'Vantage',
   gateway4: '172.19.137.1/30',
   dns4: '172.19.137.2',
   gateway6: 'fd6a:9c1f:3b7e::1/126',
@@ -221,7 +221,7 @@ function fromJson(profile, settings, options, base, user) {
   const tagOf = (names, fallback) => {
     let o = outbounds.find((x) => names.includes(String(x.protocol).toLowerCase()) && x.tag);
     if (!o) {
-      o = { ...fallback, tag: `volna-${fallback.tag}` };
+      o = { ...fallback, tag: `vantage-${fallback.tag}` };
       outbounds.push(o);
     }
     return o.tag;

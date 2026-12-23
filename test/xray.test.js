@@ -50,38 +50,38 @@ const cases = {
       settings: { clients: [{ id: ID, flow: 'xtls-rprx-vision' }], decryption: 'none' },
       streamSettings: {
         network: 'raw', security: 'reality',
-        realitySettings: { target: `127.0.0.1:${site.port}`, serverNames: ['test.volna'], privateKey: k.privateKey, shortIds: ['ab12'] },
+        realitySettings: { target: `127.0.0.1:${site.port}`, serverNames: ['test.vantage'], privateKey: k.privateKey, shortIds: ['ab12'] },
       },
     });
-    return { srv, site, link: `vless://${ID}@127.0.0.1:${srv.port}?security=reality&sni=test.volna&pbk=${k.publicKey}&sid=ab12&flow=xtls-rprx-vision&type=tcp&fp=chrome#r` };
+    return { srv, site, link: `vless://${ID}@127.0.0.1:${srv.port}?security=reality&sni=test.vantage&pbk=${k.publicKey}&sid=ab12&flow=xtls-rprx-vision&type=tcp&fp=chrome#r` };
   },
   'VLESS XHTTP TLS': async (c) => {
     const srv = await S.xrayServer({
       protocol: 'vless', settings: { clients: [{ id: ID }], decryption: 'none' },
       streamSettings: { network: 'xhttp', ...tlsIn(c), xhttpSettings: { path: '/x' } },
     });
-    return { srv, link: `vless://${ID}@127.0.0.1:${srv.port}?security=tls&sni=test.volna&pcs=${c.sha256}&type=xhttp&path=%2Fx&extra=${enc('{"xPaddingBytes":"100-900"}')}#x` };
+    return { srv, link: `vless://${ID}@127.0.0.1:${srv.port}?security=tls&sni=test.vantage&pcs=${c.sha256}&type=xhttp&path=%2Fx&extra=${enc('{"xPaddingBytes":"100-900"}')}#x` };
   },
   'VLESS gRPC TLS': async (c) => {
     const srv = await S.xrayServer({
       protocol: 'vless', settings: { clients: [{ id: ID }], decryption: 'none' },
       streamSettings: { network: 'grpc', ...tlsIn(c), grpcSettings: { serviceName: 'svc' } },
     });
-    return { srv, link: `vless://${ID}@127.0.0.1:${srv.port}?security=tls&sni=test.volna&pcs=${c.sha256}&type=grpc&serviceName=svc&alpn=h2#g` };
+    return { srv, link: `vless://${ID}@127.0.0.1:${srv.port}?security=tls&sni=test.vantage&pcs=${c.sha256}&type=grpc&serviceName=svc&alpn=h2#g` };
   },
   'VLESS HTTPUpgrade': async (c) => {
     const srv = await S.xrayServer({
       protocol: 'vless', settings: { clients: [{ id: ID }], decryption: 'none' },
       streamSettings: { network: 'httpupgrade', ...tlsIn(c), httpupgradeSettings: { path: '/up' } },
     });
-    return { srv, link: `vless://${ID}@127.0.0.1:${srv.port}?security=tls&sni=test.volna&pcs=${c.sha256}&type=httpupgrade&path=%2Fup#u` };
+    return { srv, link: `vless://${ID}@127.0.0.1:${srv.port}?security=tls&sni=test.vantage&pcs=${c.sha256}&type=httpupgrade&path=%2Fup#u` };
   },
   'VMess WebSocket TLS': async (c) => {
     const srv = await S.xrayServer({
       protocol: 'vmess', settings: { clients: [{ id: ID }] },
       streamSettings: { network: 'ws', ...tlsIn(c), wsSettings: { path: '/ws' } },
     });
-    const v = { v: '2', ps: 'w', add: '127.0.0.1', port: String(srv.port), id: ID, aid: '0', scy: 'auto', net: 'ws', path: '/ws', tls: 'tls', sni: 'test.volna' };
+    const v = { v: '2', ps: 'w', add: '127.0.0.1', port: String(srv.port), id: ID, aid: '0', scy: 'auto', net: 'ws', path: '/ws', tls: 'tls', sni: 'test.vantage' };
     return { srv, link: `vmess://${Buffer.from(JSON.stringify(v)).toString('base64')}`, pins: c.sha256 };
   },
   'VMess mKCP с seed и заголовком': async () => {
@@ -100,7 +100,7 @@ const cases = {
       protocol: 'trojan', settings: { clients: [{ password: 'p/a ss' }] },
       streamSettings: { network: 'raw', ...tlsIn(c) },
     });
-    return { srv, link: `trojan://${enc('p/a ss')}@127.0.0.1:${srv.port}?sni=test.volna&pcs=${c.sha256}#t` };
+    return { srv, link: `trojan://${enc('p/a ss')}@127.0.0.1:${srv.port}?sni=test.vantage&pcs=${c.sha256}#t` };
   },
   'Shadowsocks AEAD': async () => {
     const srv = await S.xrayServer({ protocol: 'shadowsocks', settings: { method: 'chacha20-ietf-poly1305', password: 'pw', network: 'tcp,udp' } });
@@ -120,7 +120,7 @@ const cases = {
         finalmask: { udp: [{ type: 'salamander', settings: { password: 'obfspass' } }] },
       },
     });
-    return { srv, link: `hy2://pw@127.0.0.1:${srv.port}/?sni=test.volna&pinSHA256=${c.sha256}&obfs=salamander&obfs-password=obfspass#h` };
+    return { srv, link: `hy2://pw@127.0.0.1:${srv.port}/?sni=test.vantage&pinSHA256=${c.sha256}&obfs=salamander&obfs-password=obfspass#h` };
   },
   'Hysteria2 со сменой портов': async (c) => {
     const srv = await S.xrayServer({
@@ -128,7 +128,7 @@ const cases = {
       streamSettings: { network: 'hysteria', security: 'tls', tlsSettings: { certificates: [c.json], alpn: ['h3'] }, hysteriaSettings: { version: 2, auth: 'pw' } },
     });
     // Основной порт закрыт: ответить может только порт из mport.
-    return { srv, link: `hy2://pw@127.0.0.1:9/?sni=test.volna&pinSHA256=${c.sha256}&mport=${srv.port}-${srv.port}#hop` };
+    return { srv, link: `hy2://pw@127.0.0.1:9/?sni=test.vantage&pinSHA256=${c.sha256}&mport=${srv.port}-${srv.port}#hop` };
   },
   'SOCKS с паролем': async () => {
     const srv = await S.xrayServer({ protocol: 'socks', settings: { auth: 'password', accounts: [{ user: 'a', pass: 'b' }] } });
@@ -141,7 +141,7 @@ for (const [name, make] of Object.entries(cases)) {
     const { srv, site, link, pins } = await make(S.cert());
     try {
       const r = await fetchThrough(parseLink(link), viaProxy, { pins });
-      assert.equal(r.body, 'volna-ok');
+      assert.equal(r.body, 'vantage-ok');
       assert.ok(r.stats.proxy.downlink > 0, 'счётчик трафика растёт');
     } finally {
       await srv.close();
@@ -165,7 +165,7 @@ test('трафик проходит: WireGuard', { skip, timeout: 40000 }, async
     const link = `wireguard://${enc(client.privateKey)}@127.0.0.1:${srv.port}?publickey=${enc(server.publicKey)}&presharedkey=${enc(psk)}&address=${enc('10.9.0.2/32')}&mtu=1380&reserved=0,0,0#wg`;
     await core.start(buildConfig(parseLink(link), defaults(), { port, metricsPort: await freePort() }), { port });
     const r = await http.get('http://9.9.9.9/', { proxy: { host: '127.0.0.1', port }, timeout: 12000 });
-    assert.equal(r.body.toString(), 'volna-ok');
+    assert.equal(r.body.toString(), 'vantage-ok');
   } finally {
     await core.stop();
     await srv.close();
@@ -176,7 +176,7 @@ test('трафик проходит: WireGuard', { skip, timeout: 40000 }, async
 test('фрагментация TLS не ломает подключение', { skip, timeout: 40000 }, async () => {
   const { srv, link } = await cases['Trojan TLS'](S.cert());
   try {
-    assert.equal((await fetchThrough(parseLink(link), { ...viaProxy, fragment: true })).body, 'volna-ok');
+    assert.equal((await fetchThrough(parseLink(link), { ...viaProxy, fragment: true })).body, 'vantage-ok');
   } finally {
     await srv.close();
   }
@@ -194,7 +194,7 @@ test('JSON-подписка старого образца приводится �
         {
           tag: 'proxy', protocol: 'vmess', mux: { enabled: false },
           settings: { vnext: [{ address: '127.0.0.1', port: srv.port, users: [{ id: ID, alterId: 0, security: 'auto' }] }] },
-          streamSettings: { network: 'ws', security: 'tls', tlsSettings: { allowInsecure: true, serverName: 'test.volna' }, wsSettings: { path: '/ws' } },
+          streamSettings: { network: 'ws', security: 'tls', tlsSettings: { allowInsecure: true, serverName: 'test.vantage' }, wsSettings: { path: '/ws' } },
         },
         { tag: 'direct', protocol: 'freedom' },
         { tag: 'block', protocol: 'blackhole' },
@@ -206,7 +206,7 @@ test('JSON-подписка старого образца приводится �
     assert.equal(profiles[0].country, 'FR');
     assert.equal(profiles[0].insecure, true);
     const r = await fetchThrough(profiles[0], viaProxy, { pins: c.sha256 });
-    assert.equal(r.body, 'volna-ok');
+    assert.equal(r.body, 'vantage-ok');
   } finally {
     await srv.close();
   }
@@ -231,7 +231,7 @@ test('правило «заблокировать» действует', { skip,
   const { srv, link } = await cases['Shadowsocks AEAD']();
   try {
     const r = await fetchThrough(parseLink(link), { ...defaults(), rulesBlock: '127.0.0.1' }).catch(() => ({ body: '' }));
-    assert.notEqual(r.body, 'volna-ok');
+    assert.notEqual(r.body, 'vantage-ok');
   } finally {
     await srv.close();
   }
@@ -246,7 +246,7 @@ test('проверка многих серверов одним ядром', { s
     const profiles = [parseLink(good.link), parseLink(`ss://${Buffer.from('aes-128-gcm:x').toString('base64')}@127.0.0.1:${await freePort()}#dead`)];
     await core.start(buildProbeConfig(profiles, defaults(), { port }), { port });
     const via = (i) => http.get(`http://127.0.0.1:${web.port}/`, { timeout: 3000, proxy: { host: '127.0.0.1', port, user: `u${i}`, pass: 'x' } });
-    assert.equal((await via(0)).body.toString(), 'volna-ok');
+    assert.equal((await via(0)).body.toString(), 'vantage-ok');
     const dead = await via(1).then((r) => r.status, () => 0);
     assert.notEqual(dead, 200);
   } finally {
@@ -259,6 +259,6 @@ test('проверка многих серверов одним ядром', { s
 test('понятные причины отказа ядра', { skip, timeout: 20000 }, async () => {
   const core = new CoreProcess(S.xray);
   const port = await freePort();
-  const cfg = buildConfig(parseLink(`vless://${ID}@vpn.volna-test.com:443#plain`), defaults(), { port, metricsPort: await freePort() });
+  const cfg = buildConfig(parseLink(`vless://${ID}@vpn.vantage-test.com:443#plain`), defaults(), { port, metricsPort: await freePort() });
   await assert.rejects(core.start(cfg, { port }), /без шифрования/);
 });

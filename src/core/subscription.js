@@ -133,10 +133,10 @@ function readMeta(headers, bodyMeta) {
   };
 }
 
-// Ссылки-обёртки: happ://add/https://…, volna://add/…, v2raytun://import/…
+// Ссылки-обёртки: happ://add/https://…, vantage://add/…, v2raytun://import/…
 function unwrapDeepLink(text) {
   const s = String(text || '').trim();
-  const m = s.match(/^(happ|volna|v2raytun|streisand|hiddify|v2box):\/\/([^/?]+)\/?\??(.*)$/i);
+  const m = s.match(/^(happ|vantage|v2raytun|streisand|hiddify|v2box):\/\/([^/?]+)\/?\??(.*)$/i);
   if (!m) return s;
   if (/^crypt/i.test(m[2])) {
     throw new LinkError('Это зашифрованная ссылка Happ. Открыть её может только Happ; попросите обычную ссылку подписки');

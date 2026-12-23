@@ -215,10 +215,10 @@ class Service extends EventEmitter {
   }
 
   headers() {
-    const h = { 'User-Agent': this.settings.userAgent || `Volna/${this.env.version}` };
+    const h = { 'User-Agent': this.settings.userAgent || `Vantage/${this.env.version}` };
     if (this.settings.sendHwid) {
       const { machine, os } = this.helper.info;
-      if (machine) h['X-HWID'] = crypto.createHash('sha256').update(`volna:${machine}`).digest('hex').slice(0, 32);
+      if (machine) h['X-HWID'] = crypto.createHash('sha256').update(`vantage:${machine}`).digest('hex').slice(0, 32);
       h['X-Device-OS'] = 'Windows';
       if (os) h['X-Ver-OS'] = os;
     }
@@ -559,7 +559,7 @@ class Service extends EventEmitter {
         let up = 0;
         let down = 0;
         for (const [tag, v] of Object.entries(out)) {
-          if (/^(direct|block|dns|freedom|blackhole|volna-)/i.test(tag)) continue;
+          if (/^(direct|block|dns|freedom|blackhole|vantage-)/i.test(tag)) continue;
           up += v.uplink || 0;
           down += v.downlink || 0;
         }

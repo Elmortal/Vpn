@@ -91,7 +91,7 @@ test('Заголовки подписки', () => {
 
 test('Обёртки ссылок', () => {
   assert.equal(unwrapDeepLink('happ://add/https://s.example/abc'), 'https://s.example/abc');
-  assert.equal(unwrapDeepLink('volna://add/https%3A%2F%2Fs.example%2Fabc'), 'https://s.example/abc');
+  assert.equal(unwrapDeepLink('vantage://add/https%3A%2F%2Fs.example%2Fabc'), 'https://s.example/abc');
   assert.equal(unwrapDeepLink('https://s.example/abc'), 'https://s.example/abc');
   assert.throws(() => unwrapDeepLink('happ://crypt4/AAAA'), /зашифрованная/);
 });

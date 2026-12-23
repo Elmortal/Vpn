@@ -106,12 +106,12 @@ V.toast = (text, kind = 'info') => {
 
 // Вызов главного процесса: ошибка показывается сама, если её не просили вернуть.
 V.call = async (name, ...args) => {
-  const r = await window.volna.call(name, ...args);
+  const r = await window.vantage.call(name, ...args);
   if (r.ok) return r.value;
   V.toast(r.message, 'error');
   return undefined;
 };
-V.ask = (name, ...args) => window.volna.call(name, ...args);
+V.ask = (name, ...args) => window.vantage.call(name, ...args);
 
 // ---------- меню ----------
 

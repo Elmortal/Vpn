@@ -5,7 +5,7 @@ const path = require('path');
 
 const clean = (s) => String(s === undefined || s === null ? '' : s).replace(/[\t\r\n]+/g, ' ');
 
-// Обёртка над volna-helper.exe: одна команда — одна строка ответа.
+// Обёртка над vantage-helper.exe: одна команда — одна строка ответа.
 class Helper {
   constructor(exe) {
     this.exe = exe;

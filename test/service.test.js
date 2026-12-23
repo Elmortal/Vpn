@@ -35,7 +35,7 @@ async function trojan(password = PASS) {
     protocol: 'trojan', settings: { clients: [{ password }] },
     streamSettings: { network: 'raw', security: 'tls', tlsSettings: { certificates: [c.json] } },
   });
-  const link = (name, pw = password) => `trojan://${pw}@127.0.0.1:${srv.port}?sni=test.volna&pcs=${c.sha256}#${encodeURIComponent(name)}`;
+  const link = (name, pw = password) => `trojan://${pw}@127.0.0.1:${srv.port}?sni=test.vantage&pcs=${c.sha256}#${encodeURIComponent(name)}`;
   return { srv, link, c };
 }
 
@@ -48,7 +48,7 @@ async function rig() {
     }
   });
   const port = await S.listen(site);
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'volna-s-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vantage-s-'));
   const helper = fakeHelper();
   const env = {
     dataDir: dir, coreExe: S.xray, version: '1.0.0', helper,
@@ -176,7 +176,7 @@ test('подписка: добавление, обновление, сохран
   });
   const url = `http://127.0.0.1:${await S.listen(s)}/sub`;
   try {
-    await r.svc.add(`volna://add/${url}`);
+    await r.svc.add(`vantage://add/${url}`);
     const g = r.svc.groups[0];
     assert.equal(g.title, 'Моя сеть');
     assert.equal(g.servers.length, 2);
@@ -233,7 +233,7 @@ test('ссылка с allowInsecure подключается через отпе
   const t = await trojan();
   const r = await rig();
   try {
-    await r.svc.add(`trojan://${PASS}@127.0.0.1:${t.srv.port}?sni=test.volna&allowInsecure=1#i`);
+    await r.svc.add(`trojan://${PASS}@127.0.0.1:${t.srv.port}?sni=test.vantage&allowInsecure=1#i`);
     assert.equal(r.svc.all()[0].insecure, true);
     await r.svc.connect();
     assert.equal(r.svc.conn.status, 'on', r.svc.conn.error);

@@ -11,12 +11,12 @@ const path = require('path');
 const { apply } = require('../core/portable-update');
 
 module.exports = async function applyUpdate(target, pid) {
-  app.setPath('userData', path.join(os.tmpdir(), 'volna-update-profile'));
+  app.setPath('userData', path.join(os.tmpdir(), 'vantage-update-profile'));
   app.on('window-all-closed', () => {});
   await app.whenReady();
   const win = new BrowserWindow({
     width: 340, height: 120, frame: false, resizable: false, show: false, backgroundColor: '#0f2a33',
-    title: 'Volna', webPreferences: { sandbox: true },
+    title: 'Vantage', webPreferences: { sandbox: true },
   });
   win.once('ready-to-show', () => win.show());
   win.loadFile(path.join(__dirname, '..', 'renderer', 'updating.html'));
@@ -36,6 +36,6 @@ module.exports = async function applyUpdate(target, pid) {
   }
   const exe = path.join(target, path.basename(process.execPath));
   if (ofs.existsSync(exe)) spawn(exe, flags, { cwd: target, detached: true, stdio: 'ignore' }).unref();
-  else dialog.showErrorBox('Volna', 'Не удалось обновить программу. Скачайте портативную версию заново: папка data с вашими серверами сохранилась.');
+  else dialog.showErrorBox('Vantage', 'Не удалось обновить программу. Скачайте портативную версию заново: папка data с вашими серверами сохранилась.');
   app.exit(0);
 };

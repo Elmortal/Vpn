@@ -14,7 +14,7 @@ const { isSecureDowngrade } = require('../src/core/http');
 const { stage, apply } = require('../src/core/portable-update');
 const { listen } = require('./support');
 
-const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'volna-'));
+const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'vantage-'));
 
 // Минимальный zip: достаточно, чтобы проверить распаковку.
 function makeZip(files, { evil } = {}) {
@@ -54,13 +54,13 @@ const sha = (b) => crypto.createHash('sha512').update(b).digest('hex');
 async function feedServer(file, over = {}) {
   const manifest = {
     version: '1.2.0', notes: 'Новое', base: './files/',
-    files: { 'portable-x64': { name: 'Volna-portable.zip', size: file.length, sha512: sha(file) } },
+    files: { 'portable-x64': { name: 'Vantage-portable.zip', size: file.length, sha512: sha(file) } },
     ...over,
   };
   let hits = 0;
   const s = http.createServer((q, r) => {
     if (q.url === '/latest.json') r.end(JSON.stringify(manifest));
-    else if (q.url === '/files/Volna-portable.zip') {
+    else if (q.url === '/files/Vantage-portable.zip') {
       hits++;
       r.end(file);
     } else {
@@ -92,7 +92,7 @@ test('сравнение версий', () => {
 test('скачивание проверяет контрольную сумму', async () => {
   const file = Buffer.from('настоящий файл');
   const good = await feedServer(file);
-  const bad = await feedServer(file, { files: { 'portable-x64': { name: 'Volna-portable.zip', size: file.length, sha512: sha('другое') } } });
+  const bad = await feedServer(file, { files: { 'portable-x64': { name: 'Vantage-portable.zip', size: file.length, sha512: sha('другое') } } });
   const mk = (feed) => new Updater({ feed, version: '1.0.0', kind: 'portable', arch: 'x64', dir: tmp() });
   try {
     const u = mk(good.feed);
@@ -158,10 +158,10 @@ test('портативная замена файлов сохраняет дан
   fs.mkdirSync(path.join(target, 'resources'));
   fs.writeFileSync(path.join(target, 'data', 'settings.json'), 'мои');
   fs.writeFileSync(path.join(target, 'portable.txt'), 'метка');
-  fs.writeFileSync(path.join(target, 'Volna.exe'), 'старый');
+  fs.writeFileSync(path.join(target, 'Vantage.exe'), 'старый');
   fs.writeFileSync(path.join(target, 'resources', 'old.dll'), 'старый');
   const zip = path.join(target, 'data', 'update', 'n.zip');
-  fs.writeFileSync(zip, makeZip({ 'Volna/Volna.exe': 'новый', 'Volna/resources/app.asar': 'asar', 'Volna/portable.txt': 'чужая' }));
+  fs.writeFileSync(zip, makeZip({ 'Vantage/Vantage.exe': 'новый', 'Vantage/resources/app.asar': 'asar', 'Vantage/portable.txt': 'чужая' }));
   const from = await stage(zip, path.join(target, 'data', 'update'), fs);
 
   // Старая версия ещё закрывается: замена обязана её дождаться.
@@ -170,7 +170,7 @@ test('портативная замена файлов сохраняет дан
   await apply({ from, target, pid: old.pid, fs });
   assert.ok(Date.now() - t > 400);
   const read = (...p) => fs.readFileSync(path.join(target, ...p), 'utf8');
-  assert.equal(read('Volna.exe'), 'новый');
+  assert.equal(read('Vantage.exe'), 'новый');
   assert.equal(read('resources', 'app.asar'), 'asar');
   assert.equal(read('data', 'settings.json'), 'мои');
   assert.equal(read('portable.txt'), 'метка');
@@ -180,8 +180,8 @@ test('портативная замена файлов сохраняет дан
 test('сбой посреди замены возвращает прежнюю версию', async () => {
   const target = tmp();
   const from = tmp();
-  fs.writeFileSync(path.join(target, 'Volna.exe'), 'старый');
-  fs.writeFileSync(path.join(from, 'Volna.exe'), 'новый');
+  fs.writeFileSync(path.join(target, 'Vantage.exe'), 'старый');
+  fs.writeFileSync(path.join(from, 'Vantage.exe'), 'новый');
   fs.writeFileSync(path.join(from, 'zzz.dll'), 'новый');
   const broken = {
     ...fs,
@@ -194,7 +194,7 @@ test('сбой посреди замены возвращает прежнюю �
     },
   };
   await assert.rejects(apply({ from, target, fs: broken }), /нет места/);
-  assert.equal(fs.readFileSync(path.join(target, 'Volna.exe'), 'utf8'), 'старый');
+  assert.equal(fs.readFileSync(path.join(target, 'Vantage.exe'), 'utf8'), 'старый');
   assert.ok(!fs.existsSync(path.join(target, 'zzz.dll')));
 });
 

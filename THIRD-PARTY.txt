@@ -1,4 +1,4 @@
-Volna includes these third-party components:
+Vantage includes these third-party components:
 
 Xray-core         https://github.com/XTLS/Xray-core          MPL-2.0 (resources/core/LICENSE)
 Xray-rules-dat    https://github.com/XTLS/Xray-rules-dat     GPL-3.0

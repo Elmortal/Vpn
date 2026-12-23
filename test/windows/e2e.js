@@ -15,7 +15,7 @@ const { Page } = require('./cdp');
 const [,, releaseDir, nextDir, mode] = process.argv;
 const out = path.resolve('e2e');
 fs.mkdirSync(out, { recursive: true });
-const HOST = 'only-through-vpn.volna-e2e.net'; // такого домена нет, его знает только сервер
+const HOST = 'only-through-vpn.vantage-e2e.net'; // такого домена нет, его знает только сервер
 const IE = 'HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings';
 const log = (t) => {
   console.log(t);
@@ -87,7 +87,7 @@ async function world() {
     ],
     outbounds: [{ tag: 'web', protocol: 'freedom', settings: { domainStrategy: 'UseIPv4', firewall: [{ action: 'allow' }] }, streamSettings: { sockopt: mode === 'tun' ? { interface: process.env.NET_IFACE } : {} } }],
   }, { port: ready });
-  const key = (name) => `trojan://e2e@127.0.0.1:${port}?sni=test.volna&pcs=${c.sha256}#${encodeURIComponent(name)}`;
+  const key = (name) => `trojan://e2e@127.0.0.1:${port}?sni=test.vantage&pcs=${c.sha256}#${encodeURIComponent(name)}`;
   const next = nextDir && fs.existsSync(path.join(nextDir, 'latest.json')) ? JSON.parse(fs.readFileSync(path.join(nextDir, 'latest.json'))) : null;
   const site = http.createServer((q, r) => {
     if (q.url === '/sub') {
@@ -114,7 +114,7 @@ async function world() {
 const viaSystemProxy = (w) => psAsync(`$c=New-Object Net.WebClient; $c.Encoding=[Text.Encoding]::UTF8; $c.DownloadString('http://${HOST}:${w.webPort}/')`);
 
 function launch(exe, w, extra = []) {
-  return spawn(exe, ['--remote-debugging-port=9333', ...extra], { env: { ...process.env, VOLNA_FEED: w.feed }, detached: true, stdio: 'ignore' });
+  return spawn(exe, ['--remote-debugging-port=9333', ...extra], { env: { ...process.env, VANTAGE_FEED: w.feed }, detached: true, stdio: 'ignore' });
 }
 
 async function connectByHand(page, w, name) {
@@ -133,21 +133,21 @@ async function portable(w, arch) {
   fs.mkdirSync(base, { recursive: true });
   const zip = fs.readdirSync(releaseDir).find((f) => f.endsWith(`portable-${arch}.zip`));
   execFileSync('7z', ['x', path.resolve(releaseDir, zip), `-o${base}`], { stdio: 'ignore' });
-  const dir = path.join(base, 'Volna');
-  const exe = path.join(dir, 'Volna.exe');
+  const dir = path.join(base, 'Vantage');
+  const exe = path.join(dir, 'Vantage.exe');
   const app = launch(exe, w);
   let page = await Page.open(9333);
   await delay(800);
   await page.shot(path.join(out, `portable-${arch}-1-empty.png`));
   await connectByHand(page, w, `портативная ${arch}`);
   await page.until('/·|отвечает/.test(document.querySelector("#who small").textContent)', 25000).catch((e) => log(`проверка адреса: ${e.message}`));
-  await page.eval('window.volna.call("ping")');
+  await page.eval('window.vantage.call("ping")');
   await delay(500);
   await page.shot(path.join(out, `portable-${arch}-2-on.png`));
   desktop(`portable-${arch}-desktop.png`);
   const pings = await page.eval('[...document.querySelectorAll(".row .ping")].map((x) => x.textContent)');
   log(`портативная ${arch}: замеры ${pings.join(', ')}`);
-  assert.equal(fs.existsSync(path.join(process.env.APPDATA, 'Volna')), false, 'портативная версия не должна писать в профиль');
+  assert.equal(fs.existsSync(path.join(process.env.APPDATA, 'Vantage')), false, 'портативная версия не должна писать в профиль');
 
   if (arch === 'x64') {
     // Снятая задача не должна оставить компьютер без интернета.
@@ -200,40 +200,40 @@ async function update(page, w, dir, name) {
 
 async function close(exe) {
   spawn(exe, ['--quit'], { stdio: 'ignore' });
-  await until('программа закрылась', () => running('Volna.exe') === 0, 20000);
+  await until('программа закрылась', () => running('Vantage.exe') === 0, 20000);
   assert.equal(proxy(), '');
 }
 
 async function installed(w) {
-  const setup = path.resolve(releaseDir, fs.readdirSync(releaseDir).find((f) => /^Volna-Setup-.*\.exe$/.test(f)));
+  const setup = path.resolve(releaseDir, fs.readdirSync(releaseDir).find((f) => /^Vantage-Setup-.*\.exe$/.test(f)));
   execFileSync(setup, ['/S'], { timeout: 180000 });
-  const dir = path.join(process.env.LOCALAPPDATA, 'Programs', 'Volna');
-  const exe = path.join(dir, 'Volna.exe');
+  const dir = path.join(process.env.LOCALAPPDATA, 'Programs', 'Vantage');
+  const exe = path.join(dir, 'Vantage.exe');
   assert.ok(fs.existsSync(exe));
-  assert.ok(fs.existsSync(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Volna.lnk')));
+  assert.ok(fs.existsSync(path.join(process.env.APPDATA, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Vantage.lnk')));
   log(`установщик: ${versionIn(dir)} в ${dir}`);
   launch(exe, w);
   const page = await Page.open(9333);
   await connectByHand(page, w, 'установленная');
   await page.call('setSettings', { autostart: true });
   await delay(500);
-  assert.match(reg('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'Volna') || '', /Volna\.exe.*--autostart/);
-  assert.match(reg('HKCU\\Software\\Classes\\volna\\shell\\open\\command') || '', /Volna\.exe/);
+  assert.match(reg('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'Vantage') || '', /Vantage\.exe.*--autostart/);
+  assert.match(reg('HKCU\\Software\\Classes\\vantage\\shell\\open\\command') || '', /Vantage\.exe/);
   if (w.next) await update(page, w, dir, 'установленная');
   else page.close();
 
   // Удаление при работающей программе: она обязана закрыться и вернуть прокси.
-  const un = path.join(dir, 'Uninstall Volna.exe');
+  const un = path.join(dir, 'Uninstall Vantage.exe');
   execFileSync(un, ['/S'], { timeout: 120000 });
   await until('папка удалена', () => !fs.existsSync(dir), 60000).catch((e) => {
     throw new Error(`${e.message}. Осталось: ${fs.readdirSync(dir, { recursive: true }).slice(0, 20).join(', ') || 'пустая папка'}`);
   });
-  assert.equal(running('Volna.exe'), 0);
+  assert.equal(running('Vantage.exe'), 0);
   assert.equal(proxy(), '');
-  assert.equal(reg('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'Volna'), null);
-  assert.equal(reg('HKCU\\Software\\Classes\\volna\\shell\\open\\command'), null);
-  assert.ok(fs.existsSync(path.join(process.env.APPDATA, 'Volna', 'servers.json')));
-  noCrashes(path.join(process.env.APPDATA, 'Volna'), 'setup');
+  assert.equal(reg('HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run', 'Vantage'), null);
+  assert.equal(reg('HKCU\\Software\\Classes\\vantage\\shell\\open\\command'), null);
+  assert.ok(fs.existsSync(path.join(process.env.APPDATA, 'Vantage', 'servers.json')));
+  noCrashes(path.join(process.env.APPDATA, 'Vantage'), 'setup');
   log('удаление: чисто, прокси возвращён, серверы остались в профиле');
 }
 
@@ -241,7 +241,7 @@ async function tun(w) {
   const zip = fs.readdirSync(releaseDir).find((f) => f.endsWith('portable-x64.zip'));
   const base = path.join(process.env.RUNNER_TEMP || 'C:\\t', 'tun');
   execFileSync('7z', ['x', path.resolve(releaseDir, zip), `-o${base}`, '-y'], { stdio: 'ignore' });
-  const exe = path.join(base, 'Volna', 'Volna.exe');
+  const exe = path.join(base, 'Vantage', 'Vantage.exe');
   launch(exe, w);
   const page = await Page.open(9333);
   const routes = () => ps("(Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Sort-Object RouteMetric | ForEach-Object { $_.InterfaceAlias }) -join ', '");
@@ -273,13 +273,13 @@ async function tun(w) {
   } finally {
     const { value } = await page.call('state');
     fs.writeFileSync(path.join(out, 'tun-log.txt'), value.log.map((l) => `${l.source} ${l.text}`).join('\n'));
-    await page.eval('window.volna.call("toggle")').catch(() => {});
+    await page.eval('window.vantage.call("toggle")').catch(() => {});
     await page.until('document.getElementById("sea").dataset.state !== "on"').catch(() => {});
     page.close();
     await close(exe);
   }
   noCrashes(path.join(path.dirname(exe), 'data'), 'tun');
-  await until('маршрут убран', () => !/Volna/.test(routes()));
+  await until('маршрут убран', () => !/Vantage/.test(routes()));
   log(`TUN: маршруты после: ${routes()}`);
 }
 
@@ -295,7 +295,7 @@ async function tun(w) {
       log(`СБОЙ (${name}): ${e.stack}`);
       desktop(`fail-${steps.findIndex((s) => s[0] === name)}.png`);
       try {
-        execFileSync('taskkill', ['/F', '/IM', 'Volna.exe'], { stdio: 'ignore' });
+        execFileSync('taskkill', ['/F', '/IM', 'Vantage.exe'], { stdio: 'ignore' });
       } catch { /* уже закрыта */ }
       await delay(3000);
     }

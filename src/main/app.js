@@ -19,8 +19,8 @@ const { unwrapDeepLink } = require('../core/subscription');
 const { parseArgs, quote } = require('./args');
 const pkg = require('../../package.json');
 
-const FEED = process.env.VOLNA_FEED || `https://github.com/${pkg.volna.repo}/releases/latest/download/latest.json`;
-const APP_ID = 'app.volna.client';
+const FEED = process.env.VANTAGE_FEED || `https://github.com/${pkg.vantage.repo}/releases/latest/download/latest.json`;
+const APP_ID = 'app.vantage.client';
 const win32 = process.platform === 'win32';
 const exeDir = path.dirname(process.execPath);
 const root = path.join(__dirname, '..', '..');
@@ -53,8 +53,8 @@ function writable(dir) {
 
 module.exports = async function start(args) {
   const portable = app.isPackaged && fs.existsSync(path.join(exeDir, 'portable.txt'));
-  const home = path.join(app.getPath('appData'), 'Volna');
-  let dataDir = args.values['volna-data'] || (portable ? path.join(exeDir, 'data') : home);
+  const home = path.join(app.getPath('appData'), 'Vantage');
+  let dataDir = args.values['vantage-data'] || (portable ? path.join(exeDir, 'data') : home);
   const readOnly = !writable(dataDir);
   if (readOnly) dataDir = home;
   // Кэш Chromium хранится рядом, чтобы портативная версия не оставляла следов.
@@ -76,7 +76,7 @@ module.exports = async function start(args) {
   }
 
   const coreDir = app.isPackaged ? path.join(process.resourcesPath, 'core') : path.join(root, 'resources', 'core', process.arch);
-  const helperExe = path.join(coreDir, 'volna-helper.exe');
+  const helperExe = path.join(coreDir, 'vantage-helper.exe');
   const helper = win32 && fs.existsSync(helperExe) ? new Helper(helperExe) : new NullHelper();
   let helperError = '';
   try {
@@ -142,7 +142,7 @@ module.exports = async function start(args) {
       minHeight: 540,
       frame: false,
       show: false,
-      title: 'Volna',
+      title: 'Vantage',
       icon: asset('icon.ico'),
       backgroundColor: nativeTheme.shouldUseDarkColors ? '#10191e' : '#f1f5f5',
       webPreferences: {
@@ -173,7 +173,7 @@ module.exports = async function start(args) {
       win.hide();
       if (!toldAboutTray && svc.isActive() && tray && win32) {
         toldAboutTray = true;
-        tray.displayBalloon({ title: 'Volna работает', content: 'Подключение не прервано. Значок остался возле часов.', iconType: 'info' });
+        tray.displayBalloon({ title: 'Vantage работает', content: 'Подключение не прервано. Значок остался возле часов.', iconType: 'info' });
       }
     });
     // Windows завершает работу: ждать ответа некогда, поэтому только команда.
@@ -206,12 +206,12 @@ module.exports = async function start(args) {
     trayKey = key;
     const on = s.conn.status === 'on';
     tray.setImage(trayIcon(on ? 'on' : 'off'));
-    tray.setToolTip(on ? `Volna: ${cur ? cur.name : 'подключено'}`.slice(0, 120) : 'Volna: отключено');
+    tray.setToolTip(on ? `Vantage: ${cur ? cur.name : 'подключено'}`.slice(0, 120) : 'Vantage: отключено');
     const servers = svc.all().slice(0, 25).map((p) => ({
       label: p.name.replace(/&/g, '&&').slice(0, 60), type: 'radio', checked: !!cur && p.id === cur.id, click: () => svc.select(p.id).catch(report),
     }));
     tray.setContextMenu(Menu.buildFromTemplate([
-      { label: 'Открыть Volna', click: showWindow },
+      { label: 'Открыть Vantage', click: showWindow },
       { type: 'separator' },
       { label: svc.isActive() ? 'Отключить' : 'Подключить', enabled: !!cur, click: () => toggle().catch(report) },
       ...(servers.length > 1 ? [{ label: 'Сервер', submenu: servers }] : []),
@@ -231,7 +231,7 @@ module.exports = async function start(args) {
   async function elevate(connect = true) {
     await svc.disconnect();
     app.releaseSingleInstanceLock();
-    const line = ['--elevated', `--volna-data=${dataDir}`, ...(connect ? ['--connect'] : [])];
+    const line = ['--elevated', `--vantage-data=${dataDir}`, ...(connect ? ['--connect'] : [])];
     const own = app.isPackaged ? line : [root, ...line];
     try {
       await helper.runElevated(process.execPath, own.map(quote).join(' '), exeDir);
@@ -247,9 +247,9 @@ module.exports = async function start(args) {
   async function askElevate() {
     const r = await dialog.showMessageBox(win, {
       type: 'question',
-      title: 'Volna',
+      title: 'Vantage',
       message: 'Режиму TUN нужны права администратора',
-      detail: 'Volna перезапустится и покажет запрос Windows. Режим «Системный прокси» работает без прав администратора.',
+      detail: 'Vantage перезапустится и покажет запрос Windows. Режим «Системный прокси» работает без прав администратора.',
       buttons: ['Перезапустить', 'Отмена'],
       defaultId: 0,
       cancelId: 1,
@@ -274,10 +274,10 @@ module.exports = async function start(args) {
     if (!win32 || !app.isPackaged) return;
     if (!before || before.autostart !== after.autostart) {
       if (after.autostart || before) {
-        app.setLoginItemSettings({ openAtLogin: after.autostart, name: 'Volna', path: process.execPath, args: ['--autostart'] });
+        app.setLoginItemSettings({ openAtLogin: after.autostart, name: 'Vantage', path: process.execPath, args: ['--autostart'] });
       }
     }
-    if (!before && !portable) app.setAsDefaultProtocolClient('volna');
+    if (!before && !portable) app.setAsDefaultProtocolClient('vantage');
     if (before && before.happLinks !== after.happLinks) {
       if (after.happLinks) app.setAsDefaultProtocolClient('happ');
       else app.removeAsDefaultProtocolClient('happ');
@@ -328,7 +328,7 @@ module.exports = async function start(args) {
       update: updater.state,
       log: svc.log.slice(-600),
       window: { maximized: !!win && win.isMaximized() },
-      about: { version: pkg.version, repo: pkg.volna.repo, portable, dataDir, arch: process.arch, windows: win32 },
+      about: { version: pkg.version, repo: pkg.vantage.repo, portable, dataDir, arch: process.arch, windows: win32 },
     }),
     add: (text) => svc.add(text),
     addClipboard: () => svc.add(clipboard.readText()),
@@ -390,7 +390,7 @@ module.exports = async function start(args) {
     // Ссылку мог открыть любой сайт, поэтому добавляем только с согласия.
     const r = await dialog.showMessageBox(win, {
       type: 'question',
-      title: 'Volna',
+      title: 'Vantage',
       message: 'Добавить подписку или сервер?',
       detail: shown.length > 300 ? `${shown.slice(0, 300)}…` : shown,
       buttons: ['Добавить', 'Отмена'],
@@ -455,7 +455,7 @@ module.exports = async function start(args) {
   if (args.flags.has('update-failed')) {
     win.webContents.once('did-finish-load', () => toast('Обновить программу не удалось, осталась прежняя версия. Подробности в data\\update.log', 'error'));
   }
-  if (args.flags.has('updated')) win.webContents.once('did-finish-load', () => toast(`Volna обновлена до ${pkg.version}`));
+  if (args.flags.has('updated')) win.webContents.once('did-finish-load', () => toast(`Vantage обновлён до ${pkg.version}`));
 
   const resume = resumeFile.read(null);
   resumeFile.remove();
@@ -476,7 +476,7 @@ module.exports = async function start(args) {
         updater.cleanup();
       } catch { /* уберём в следующий раз */ }
     }
-    fs.rm(path.join(os.tmpdir(), 'volna-update-profile'), { recursive: true, force: true }, () => {});
+    fs.rm(path.join(os.tmpdir(), 'vantage-update-profile'), { recursive: true, force: true }, () => {});
   }, 8000);
   setTimeout(() => autoUpdate().catch(() => {}), 15000);
   setInterval(() => autoUpdate().catch(() => {}), 6 * 3600e3);

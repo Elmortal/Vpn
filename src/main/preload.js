@@ -4,7 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 const EVENTS = ['state', 'traffic', 'log', 'update', 'window', 'toast'];
 
-contextBridge.exposeInMainWorld('volna', {
+contextBridge.exposeInMainWorld('vantage', {
   call: (name, ...args) => ipcRenderer.invoke('call', name, args),
   on: (event, fn) => {
     if (!EVENTS.includes(event)) return;

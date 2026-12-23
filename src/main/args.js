@@ -2,7 +2,7 @@
 
 const { isLink } = require('../core/links');
 
-const SCHEMES = /^(volna|happ):\/\//i;
+const SCHEMES = /^(vantage|happ):\/\//i;
 
 function parseArgs(argv) {
   const out = { flags: new Set(), values: {}, links: [] };

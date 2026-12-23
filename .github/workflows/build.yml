@@ -37,7 +37,7 @@ jobs:
           mkdir -p e2e
           npm test 2>&1 | tee e2e/tests.txt
           node --test test/windows/helper.test.js 2>&1 | tee e2e/helper.txt
-          VOLNA_TEST_ARCH=ia32 node --test test/windows/helper.test.js 2>&1 | tee e2e/helper32.txt
+          VANTAGE_TEST_ARCH=ia32 node --test test/windows/helper.test.js 2>&1 | tee e2e/helper32.txt
       - name: Сборка
         id: pack
         shell: bash
@@ -48,10 +48,10 @@ jobs:
       - name: Следующая версия для проверки обновления
         shell: bash
         env:
-          VOLNA_VERSION: 99.0.0
-          VOLNA_ARCH: x64
-          VOLNA_ONLY: update,portable
-          VOLNA_OUT: release-next
+          VANTAGE_VERSION: 99.0.0
+          VANTAGE_ARCH: x64
+          VANTAGE_ONLY: update,portable
+          VANTAGE_OUT: release-next
         run: node scripts/package.js 2>&1 | tee e2e/package-next.txt
       - name: Файлы подходят для Windows 7
         shell: bash
@@ -64,7 +64,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Volna
+          name: Vantage
           path: release/
           if-no-files-found: ignore
       - name: Отчёт
@@ -89,7 +89,7 @@ jobs:
       - run: node scripts/core.js
       - uses: actions/download-artifact@v4
         with:
-          name: Volna
+          name: Vantage
           path: release
       - shell: bash
         run: |
@@ -114,7 +114,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Volna
+          name: Vantage
           path: release
       - run: |
           v="$(jq -r .version release/latest.json)"
@@ -123,4 +123,4 @@ jobs:
             exit 0
           fi
           jq -r .notes release/latest.json > notes.md
-          gh release create "v$v" release/* --target "$GITHUB_SHA" --title "Volna $v" --notes-file notes.md --latest
+          gh release create "v$v" release/* --target "$GITHUB_SHA" --title "Vantage $v" --notes-file notes.md --latest

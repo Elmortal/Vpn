@@ -1,4 +1,4 @@
-// Помощник Volna: системный прокси Windows и уборка после сбоев.
+// Помощник Vantage: системный прокси Windows и уборка после сбоев.
 //
 // Живёт рядом с основной программой и слушает команды из stdin (поля через
 // табуляцию, UTF-8). Когда основная программа исчезает (в том числе при
@@ -20,9 +20,9 @@
 #define MAX_RAS 32
 #define MAX_TRACKED 16
 #define MAX_FIELDS 8
-#define STATE_KEY L"Software\\Volna\\ProxyRestore"
+#define STATE_KEY L"Software\\Vantage\\ProxyRestore"
 #define RUNONCE_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\RunOnce"
-#define RUNONCE_NAME L"VolnaProxyRestore"
+#define RUNONCE_NAME L"VantageProxyRestore"
 
 typedef struct {
     WCHAR name[RAS_MaxEntryName + 1]; // пусто = обычное подключение (LAN)

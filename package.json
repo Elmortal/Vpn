@@ -1,12 +1,12 @@
 {
-  "name": "volna",
-  "productName": "Volna",
+  "name": "vantage",
+  "productName": "Vantage",
   "version": "1.0.0",
   "description": "VPN-клиент для Windows 7 и новее на ядре Xray",
   "author": "Elmortal",
   "private": true,
   "main": "src/main/main.js",
-  "volna": {
+  "vantage": {
     "repo": "Elmortal/Vpn",
     "xray": "v26.12.22"
   },

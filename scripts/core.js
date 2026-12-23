@@ -47,7 +47,7 @@ async function main() {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
     const file = path.join(dir, zip);
-    fs.writeFileSync(file, await download(`https://github.com/XTLS/Xray-core/releases/download/${pkg.volna.xray}/${zip}`, sha));
+    fs.writeFileSync(file, await download(`https://github.com/XTLS/Xray-core/releases/download/${pkg.vantage.xray}/${zip}`, sha));
     await unzip(file, dir, fs);
     fs.rmSync(file);
     for (const f of fs.readdirSync(dir)) if (!['xray.exe', 'wintun.dll'].includes(f) && !/^LICENSE/.test(f)) fs.rmSync(path.join(dir, f), { recursive: true });
