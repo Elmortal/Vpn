@@ -159,7 +159,11 @@ test('портативная замена файлов сохраняет дан
   fs.writeFileSync(path.join(target, 'data', 'settings.json'), 'мои');
   fs.writeFileSync(path.join(target, 'portable.txt'), 'метка');
   fs.writeFileSync(path.join(target, 'Vantage.exe'), 'старый');
-  fs.writeFileSync(path.join(target, 'resources', 'old.dll'), 'старый');
+  // Архив распаковали туда, где уже лежали свои файлы.
+  fs.mkdirSync(path.join(target, 'Фото'));
+  fs.writeFileSync(path.join(target, 'Фото', '1.jpg'), 'моё');
+  fs.writeFileSync(path.join(target, 'отчёт.docx'), 'моё');
+  fs.writeFileSync(path.join(target, 'resources', 'заметка.txt'), 'моё');
   const zip = path.join(target, 'data', 'update', 'n.zip');
   fs.writeFileSync(zip, makeZip({ 'Vantage/Vantage.exe': 'новый', 'Vantage/resources/app.asar': 'asar', 'Vantage/portable.txt': 'чужая' }));
   const from = await stage(zip, path.join(target, 'data', 'update'), fs);
@@ -174,7 +178,8 @@ test('портативная замена файлов сохраняет дан
   assert.equal(read('resources', 'app.asar'), 'asar');
   assert.equal(read('data', 'settings.json'), 'мои');
   assert.equal(read('portable.txt'), 'метка');
-  assert.ok(!fs.existsSync(path.join(target, 'resources', 'old.dll')));
+  new Updater({ feed: 'http://127.0.0.1/', version: '1.2.0', kind: 'portable', arch: 'x64', dir: path.join(target, 'data', 'update') }).cleanup();
+  for (const f of [['Фото', '1.jpg'], ['отчёт.docx'], ['resources', 'заметка.txt']]) assert.equal(read(...f), 'моё');
 });
 
 test('сбой посреди замены возвращает прежнюю версию', async () => {
@@ -182,7 +187,10 @@ test('сбой посреди замены возвращает прежнюю �
   const from = tmp();
   fs.writeFileSync(path.join(target, 'Vantage.exe'), 'старый');
   fs.writeFileSync(path.join(from, 'Vantage.exe'), 'новый');
+  fs.mkdirSync(path.join(from, 'новая', 'папка'), { recursive: true });
+  fs.writeFileSync(path.join(from, 'новая', 'папка', 'a.dll'), 'новый');
   fs.writeFileSync(path.join(from, 'zzz.dll'), 'новый');
+  fs.writeFileSync(path.join(target, 'моё.txt'), 'моё');
   const broken = {
     ...fs,
     promises: {
@@ -195,7 +203,7 @@ test('сбой посреди замены возвращает прежнюю �
   };
   await assert.rejects(apply({ from, target, fs: broken }), /нет места/);
   assert.equal(fs.readFileSync(path.join(target, 'Vantage.exe'), 'utf8'), 'старый');
-  assert.ok(!fs.existsSync(path.join(target, 'zzz.dll')));
+  assert.deepEqual(fs.readdirSync(target).sort(), ['Vantage.exe', 'data', 'моё.txt'].sort());
 });
 
 test('архив не может записать файл за пределы папки', async () => {

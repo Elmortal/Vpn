@@ -110,17 +110,48 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
+    outputs:
+      previous: ${{ steps.publish.outputs.previous }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: Vantage
           path: release
-      - run: |
+      - id: publish
+        run: |
           v="$(jq -r .version release/latest.json)"
           if gh release view "v$v" > /dev/null 2>&1; then
             echo "::notice::Релиз v$v уже есть. Чтобы выпустить новый, поднимите version в package.json"
             exit 0
           fi
+          previous="$(gh release view --json tagName -q .tagName 2> /dev/null || true)"
           jq -r .notes release/latest.json > notes.md
           gh release create "v$v" release/* --target "$GITHUB_SHA" --title "Vantage $v" --notes-file notes.md --latest
+          echo "previous=$previous" >> "$GITHUB_OUTPUT"
+
+  ota:
+    # Прошлая версия из релиза обновляется до новой с GitHub, как у пользователей.
+    needs: release
+    if: needs.release.outputs.previous != ''
+    runs-on: windows-2022
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: node scripts/core.js
+      - shell: bash
+        run: |
+          gh release download "${{ needs.release.outputs.previous }}" --dir previous
+          gh release download --pattern latest.json --dir current
+          node test/windows/e2e.js previous current github
+      - name: Отчёт
+        if: always()
+        shell: bash
+        run: bash test/windows/report.sh ota
