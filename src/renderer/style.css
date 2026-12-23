@@ -271,3 +271,156 @@ dialog .actions .btn:first-child:nth-last-child(3) { margin-right: auto; }
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   [data-state=connecting] .spin, .busy .i { animation-duration: 2s !important; }
 }
+
+
+/* ---------- финальная отделка интерфейса ---------- */
+
+.sea {
+  background:
+    radial-gradient(ellipse at 48% 42%, rgba(255,255,255,.48), transparent 48%),
+    linear-gradient(155deg, var(--sky), color-mix(in srgb, var(--sky) 78%, var(--accent) 22%));
+  border-right: 1px solid var(--line);
+}
+.brand {
+  letter-spacing: .035em;
+}
+.head h1 {
+  letter-spacing: -.025em;
+}
+.buoy {
+  border: 1px solid rgba(255,255,255,.24);
+  box-shadow:
+    0 0 0 7px var(--sky),
+    0 14px 30px rgba(8,40,46,.24),
+    inset 0 1px 0 rgba(255,255,255,.22);
+  transition: background .25s, color .25s, box-shadow .25s, transform .2s;
+}
+.buoy:not(:disabled):hover {
+  box-shadow:
+    0 0 0 7px var(--sky),
+    0 17px 34px rgba(8,40,46,.3),
+    inset 0 1px 0 rgba(255,255,255,.28);
+}
+.bar {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+#tabs button {
+  transition: color .16s ease;
+}
+.tools {
+  padding-top: 13px;
+  padding-bottom: 13px;
+}
+.btn {
+  transition: background .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.btn:not(:disabled):active {
+  transform: translateY(1px);
+}
+.btn.main {
+  box-shadow: 0 4px 12px rgba(11,118,114,.16);
+}
+.btn.main:hover {
+  box-shadow: 0 6px 16px rgba(11,118,114,.22);
+}
+.list {
+  padding-left: 18px;
+  padding-right: 18px;
+}
+.group {
+  padding-top: 17px;
+  padding-bottom: 7px;
+}
+.fold b {
+  letter-spacing: -.01em;
+}
+.row {
+  margin: 4px 2px;
+  padding: 0 5px 0 0;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  box-shadow: 0 1px 2px rgba(17,38,45,.035);
+  transition: background .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.row:hover {
+  border-color: var(--soft);
+  background: var(--panel);
+  box-shadow: 0 3px 10px rgba(17,38,45,.06);
+}
+.row.on {
+  border-color: var(--accent);
+  background: var(--pick);
+  box-shadow: inset 0 0 0 1px rgba(11,118,114,.08);
+}
+.pick {
+  min-height: 52px;
+}
+.more {
+  transition: opacity .14s ease, background .14s ease;
+}
+.empty {
+  padding-left: 40px;
+  padding-right: 40px;
+}
+.empty form {
+  padding: 25px 26px 23px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--panel);
+  box-shadow: 0 12px 34px rgba(17,38,45,.07);
+}
+.empty h2 {
+  letter-spacing: -.025em;
+}
+.empty .fine {
+  line-height: 1.5;
+}
+.sets > section {
+  margin-top: 15px;
+  padding: 0 17px 7px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 2px 8px rgba(17,38,45,.035);
+}
+.sets > section:first-child {
+  margin-top: 9px;
+}
+.sets h2 {
+  margin-top: 17px;
+  letter-spacing: -.012em;
+}
+.sets section:first-child h2 {
+  margin-top: 15px;
+}
+.set:last-child {
+  padding-bottom: 9px;
+}
+.menu {
+  border: 1px solid var(--line);
+}
+dialog {
+  border: 1px solid var(--line);
+}
+.toast {
+  border: 1px solid rgba(255,255,255,.08);
+}
+@media (max-width: 980px) {
+  body {
+    grid-template-columns: 280px minmax(0, 1fr);
+  }
+  .tools {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .empty {
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn, .row, .more, #tabs button {
+    transition: none !important;
+  }
+}
