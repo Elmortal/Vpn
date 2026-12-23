@@ -23,6 +23,15 @@ const LOCAL = { id: 'local', title: 'Мои серверы', url: '' };
 const HOUR = 3600e3;
 const uid = () => crypto.randomBytes(8).toString('hex');
 
+async function choosePort(settings, findPort = freePort) {
+  const host = settings.allowLan ? '0.0.0.0' : '127.0.0.1';
+  try {
+    return await findPort(settings.port, host);
+  } catch {
+    return findPort(undefined, host);
+  }
+}
+
 // Ключи, которые меняют работающее подключение.
 const NEEDS_RESTART = [
   'mode', 'port', 'allowLan', 'ipv6', 'dns', 'fragment', 'route', 'blockAds', 'rulesProxy', 'rulesDirect', 'rulesBlock',
@@ -417,12 +426,7 @@ class Service extends EventEmitter {
         throw new UserError('Сервер Hysteria2 просит не проверять сертификат. Ядро Xray такое больше не допускает: попросите у провайдера ссылку с pinSHA256');
       }
     }
-    let port;
-    try {
-      port = await freePort(this.settings.port, this.settings.allowLan ? '0.0.0.0' : '127.0.0.1');
-    } catch {
-      port = await freePort();
-    }
+    const port = await choosePort(this.settings);
     if (port !== this.settings.port) this.note(`Порт ${this.settings.port} занят, использую ${port}`);
     const metricsPort = await freePort();
     const config = buildConfig(p, this.settings, { tun, port, metricsPort, pins });
@@ -666,4 +670,4 @@ class Service extends EventEmitter {
   }
 }
 
-module.exports = { Service, UserError, BYPASS };
+module.exports = { Service, UserError, BYPASS, choosePort };
