@@ -177,6 +177,17 @@ async function portable(w, arch) {
     }
     await close(exe);
   } else {
+    // У третьего сервера неверный пароль. Программа должна это заметить:
+    // её собственная проверка обязана идти через VPN, а не напрямую.
+    const { value } = await page.call('state');
+    await page.call('select', value.state.groups[0].servers[2].id);
+    let check;
+    await until('проверка нерабочего сервера', async () => {
+      check = (await page.call('state')).value.state.conn.check;
+      return check && check.state !== 'pending';
+    }, 40000);
+    if (mode !== 'github') assert.equal(check.state, 'fail', 'нерабочий сервер выглядит рабочим');
+    log(`портативная x86: нерабочий сервер: ${check.reason || check.state}`);
     page.close();
     await close(exe);
   }
@@ -200,6 +211,8 @@ async function update(page, w, dir, name) {
     }
   }, 120000);
   page.close();
+  // Ошибки уже выпущенной версии не исправить, здесь важна новая.
+  if (mode === 'github') fs.rmSync(path.join(name === 'портативная' ? path.join(dir, 'data') : path.join(process.env.APPDATA, 'Vantage'), 'error.log'), { force: true });
   await until('подключение восстановлено после обновления', () => proxy() !== '', 60000);
   assert.equal(await viaSystemProxy(w), 'через vpn');
   log(`${name}: обновилась ${before} → ${versionIn(dir)}, подключение восстановлено`);
