@@ -26,6 +26,19 @@ const exeDir = path.dirname(process.execPath);
 const root = path.join(__dirname, '..', '..');
 const asset = (...p) => path.join(root, 'assets', ...p);
 
+// Ждёт настоящего запуска: антивирус может его запретить, и тогда закрываться
+// нельзя, иначе человек останется без программы.
+function launchDetached(file, args, cwd) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, { cwd, detached: true, stdio: 'ignore' });
+    child.once('error', (e) => reject(new Error(`Windows не дала запустить обновление (${e.code || e.message}). Проверьте антивирус`)));
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
+    });
+  });
+}
+
 function writable(dir) {
   try {
     fs.mkdirSync(dir, { recursive: true });
@@ -275,27 +288,26 @@ module.exports = async function start(args) {
 
   async function installUpdate() {
     if (updater.state.status !== 'ready') return;
-    if (svc.isActive()) resumeFile.write({ connect: true });
+    const active = svc.isActive();
+    if (active) resumeFile.write({ connect: true });
     const { file } = updater;
-    if (portable) {
-      const exe = path.join(staged, path.basename(process.execPath));
+    const flags = ['/S', '--updated', '--force-run'];
+    try {
       await svc.disconnect();
-      spawn(exe, [`--apply-update=${exeDir}`, `--wait=${process.pid}`], { cwd: staged, detached: true, stdio: 'ignore' }).unref();
-    } else {
-      const flags = ['/S', '--updated', '--force-run'];
-      await svc.disconnect();
-      if (writable(exeDir)) {
-        spawn(file, flags, { detached: true, stdio: 'ignore' }).unref();
+      if (portable) {
+        await launchDetached(path.join(staged, path.basename(process.execPath)), [`--apply-update=${exeDir}`, `--wait=${process.pid}`], staged);
+      } else if (writable(exeDir)) {
+        await launchDetached(file, flags);
       } else {
         // Программа стоит в Program Files: нужен запрос прав.
-        try {
-          await helper.runElevated(file, flags.join(' '), path.dirname(file));
-        } catch (e) {
-          resumeFile.remove();
-          if (e.code === 1223) return;
-          throw e;
-        }
+        await helper.runElevated(file, flags.join(' '), path.dirname(file));
       }
+    } catch (e) {
+      // Остаёмся на прежней версии и возвращаем подключение.
+      resumeFile.remove();
+      if (active) svc.connect().catch(() => {});
+      if (e.code === 1223) return; // отказ в запросе прав
+      throw e;
     }
     quit(true);
   }

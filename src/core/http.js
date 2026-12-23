@@ -92,7 +92,7 @@ async function openFollow(url, opts) {
     if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
       res.resume();
       const next = new URL(res.headers.location, current).toString();
-      if (current.startsWith('https:') && !next.startsWith('https:')) {
+      if (isSecureDowngrade(current, next)) {
         throw new HttpError('Сервер перенаправил с https на незащищённый адрес', 'EDOWNGRADE');
       }
       current = next;
@@ -101,6 +101,11 @@ async function openFollow(url, opts) {
     return res;
   }
   throw new HttpError('Слишком много перенаправлений', 'EREDIRECT');
+}
+
+// Схему в адресе могут написать и заглавными, поэтому сравниваем разобранную.
+function isSecureDowngrade(from, to) {
+  return new URL(from).protocol === 'https:' && new URL(to, from).protocol !== 'https:';
 }
 
 function decoded(res) {
@@ -147,4 +152,4 @@ function explain(e) {
   return (e && e.message) || 'Неизвестная ошибка';
 }
 
-module.exports = { get, stream, explain, HttpError };
+module.exports = { get, stream, explain, HttpError, isSecureDowngrade };

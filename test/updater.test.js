@@ -10,6 +10,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { spawn } = require('child_process');
 const { Updater, isNewer } = require('../src/core/updater');
+const { isSecureDowngrade } = require('../src/core/http');
 const { stage, apply } = require('../src/core/portable-update');
 const { listen } = require('./support');
 
@@ -70,6 +71,13 @@ async function feedServer(file, over = {}) {
   const port = await listen(s);
   return { feed: `http://127.0.0.1:${port}/latest.json`, hits: () => hits, close: () => s.close() };
 }
+
+test('перенаправление с https на http запрещено при любом регистре схемы', () => {
+  assert.equal(isSecureDowngrade('https://a.example/x', 'http://a.example/y'), true);
+  assert.equal(isSecureDowngrade('HTTPS://a.example/x', 'http://a.example/y'), true);
+  assert.equal(isSecureDowngrade('HTTPS://a.example/x', 'https://b.example/y'), false);
+  assert.equal(isSecureDowngrade('http://a.example/x', 'http://a.example/y'), false);
+});
 
 test('сравнение версий', () => {
   assert.ok(isNewer('1.0.1', '1.0.0'));
