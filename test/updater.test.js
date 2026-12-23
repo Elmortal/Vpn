@@ -10,6 +10,7 @@ const path = require('path');
 const zlib = require('zlib');
 const { spawn } = require('child_process');
 const { Updater, isNewer } = require('../src/core/updater');
+const { isSecureDowngrade } = require('../src/core/http');
 const { stage, apply } = require('../src/core/portable-update');
 const { listen } = require('./support');
 
@@ -70,6 +71,14 @@ async function feedServer(file, over = {}) {
   const port = await listen(s);
   return { feed: `http://127.0.0.1:${port}/latest.json`, hits: () => hits, close: () => s.close() };
 }
+
+
+test('HTTPS redirect cannot downgrade, regardless of scheme casing', () => {
+  assert.equal(isSecureDowngrade('https://example.com/start', 'http://example.com/next'), true);
+  assert.equal(isSecureDowngrade('HTTPS://example.com/start', 'http://example.com/next'), true);
+  assert.equal(isSecureDowngrade('https://example.com/start', 'https://cdn.example.com/file'), false);
+  assert.equal(isSecureDowngrade('http://example.com/start', 'http://example.com/next'), false);
+});
 
 test('сравнение версий', () => {
   assert.ok(isNewer('1.0.1', '1.0.0'));
