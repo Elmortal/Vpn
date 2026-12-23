@@ -53,6 +53,9 @@
 
 !macro customUnInstall
   ${ifNot} ${isUpdated}
+    ; Папка программы была рабочей для деинсталлятора, такую Windows не удаляет.
+    SetOutPath "$TEMP"
+    RMDir /r "$INSTDIR"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "Volna"
     DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\RunOnce" "VolnaProxyRestore"
     DeleteRegKey HKCU "Software\Volna"
