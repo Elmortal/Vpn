@@ -9,7 +9,7 @@ permissions:
 
 concurrency:
   group: build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -100,3 +100,27 @@ jobs:
         if: always()
         shell: bash
         run: bash test/windows/report.sh tun
+
+  release:
+    # Установленные копии берут обновление из последнего релиза, поэтому сюда
+    # попадает только то, что прошло обе проверки на Windows.
+    needs: [build, tun]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Volna
+          path: release
+      - run: |
+          v="$(jq -r .version release/latest.json)"
+          if gh release view "v$v" > /dev/null 2>&1; then
+            echo "::notice::Релиз v$v уже есть. Чтобы выпустить новый, поднимите version в package.json"
+            exit 0
+          fi
+          jq -r .notes release/latest.json > notes.md
+          gh release create "v$v" release/* --target "$GITHUB_SHA" --title "Volna $v" --notes-file notes.md --latest

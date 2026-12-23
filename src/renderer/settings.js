@@ -67,6 +67,7 @@ V.settings = (() => {
       none: 'Установлена последняя версия',
       available: `Вышла версия ${U.version}`,
       downloading: `Скачиваю ${U.version}: ${U.percent}%`,
+      preparing: `Готовлю ${U.version} к установке`,
       ready: `Версия ${U.version} скачана`,
       error: U.error,
     }[U.status];
@@ -81,7 +82,7 @@ V.settings = (() => {
       h('div', {}, h('b', {}, `Volna ${about.version}${about.portable ? ', портативная' : ''}`), h('p', { class: U.status === 'error' ? 'err' : '' }, say)),
       act ? h(`button.btn${U.status === 'ready' ? '.main' : ''}`, { type: 'button', onclick: act[1] }, act[0]) : '',
     );
-    if (U.notes && ['available', 'downloading', 'ready'].includes(U.status)) updateBox.append(h('p.notes', {}, U.notes));
+    if (U.notes && ['available', 'downloading', 'preparing', 'ready'].includes(U.status)) updateBox.append(h('p.notes', {}, U.notes));
   }
 
   function build() {

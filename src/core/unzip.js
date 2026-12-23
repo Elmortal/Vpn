@@ -7,6 +7,9 @@ const path = require('path');
 const zlib = require('zlib');
 const { pipeline } = require('stream/promises');
 
+// Крупные куски: на Windows каждая запись на диск проходит через антивирус.
+const CHUNK = 1 << 20;
+
 const EOCD = 0x06054b50;
 const CDIR = 0x02014b50;
 const LOCAL = 0x04034b50;
@@ -58,9 +61,9 @@ async function unzip(file, target, fs) {
       const start = offset + 30 + local.readUInt16LE(26) + local.readUInt16LE(28);
       if (method !== 0 && method !== 8) throw new Error('Неизвестный способ сжатия');
       if (csize) {
-        const src = fs.createReadStream(file, { start, end: start + csize - 1 });
-        const steps = method === 8 ? [src, zlib.createInflateRaw()] : [src];
-        await pipeline(...steps, fs.createWriteStream(dest));
+        const src = fs.createReadStream(file, { start, end: start + csize - 1, highWaterMark: CHUNK });
+        const steps = method === 8 ? [src, zlib.createInflateRaw({ chunkSize: CHUNK })] : [src];
+        await pipeline(...steps, fs.createWriteStream(dest, { highWaterMark: CHUNK }));
       } else {
         await fs.promises.writeFile(dest, Buffer.alloc(0));
       }

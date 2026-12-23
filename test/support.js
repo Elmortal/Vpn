@@ -44,6 +44,13 @@ function realityKeys() {
   };
 }
 
+// Обычные ключи Curve25519 в том виде, в каком их пишут в конфигах WireGuard.
+function wgKeys() {
+  const k = crypto.generateKeyPairSync('x25519');
+  const raw = (key, type) => key.export({ type, format: 'der' }).subarray(-32).toString('base64');
+  return { privateKey: raw(k.privateKey, 'pkcs8'), publicKey: raw(k.publicKey, 'spki') };
+}
+
 function listen(server, host = '127.0.0.1') {
   return new Promise((resolve) => { server.listen(0, host, () => resolve(server.address().port)); });
 }
@@ -64,7 +71,7 @@ async function tlsSite() {
 const allowAll = { tag: 'out', protocol: 'freedom', settings: { firewall: [{ action: 'allow' }] } };
 
 // Настоящий сервер Xray, к которому подключается клиент.
-async function xrayServer(inbound) {
+async function xrayServer(inbound, outbound = allowAll) {
   const port = await freePort();
   const probe = await freePort();
   const core = new CoreProcess(xray);
@@ -74,9 +81,9 @@ async function xrayServer(inbound) {
       { listen: '127.0.0.1', port, ...inbound },
       { listen: '127.0.0.1', port: probe, protocol: 'mixed', settings: {} },
     ],
-    outbounds: [allowAll],
+    outbounds: [outbound],
   }, { port: probe });
   return { port, core, close: () => core.stop() };
 }
 
-module.exports = { xray, run, cert, realityKeys, webServer, tlsSite, xrayServer, allowAll, listen };
+module.exports = { xray, run, cert, realityKeys, wgKeys, webServer, tlsSite, xrayServer, allowAll, listen };

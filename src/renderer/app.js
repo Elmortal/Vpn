@@ -145,7 +145,11 @@
     const key = n ? n[0] : '';
     if (key === noticeKey) return;
     noticeKey = key;
-    $('notice').replaceChildren(...(n ? [h('div.notice', {}, h('span', {}, n[0]), h('button.btn.small', { type: 'button', onclick: n[2] }, n[1]))] : []));
+    $('notice').replaceChildren(...(n ? [h('div.notice', {}, h('span', {}, n[0]), h('button.btn.small', { type: 'button', onclick: (ev) => {
+      ev.currentTarget.disabled = true;
+      const b = ev.currentTarget;
+      Promise.resolve(n[2]()).finally(() => { b.disabled = false; });
+    } }, n[1]))] : []));
   }
 
   // ---------- журнал ----------

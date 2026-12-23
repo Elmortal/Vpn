@@ -29,12 +29,13 @@ function isNewer(a, b) {
 
 class Updater extends EventEmitter {
   /**
-   * opts: { feed, version, kind: 'setup'|'portable', arch: 'x64'|'ia32', dir, proxy: () => proxy|null }
+   * opts: { feed, version, kind: 'setup'|'portable', arch: 'x64'|'ia32', dir, proxy: () => proxy|null,
+   *         prepare: (file) => Promise — подготовка до того, как предложить установку }
    */
   constructor(opts) {
     super();
     this.opts = opts;
-    // idle | checking | none | available | downloading | ready | error
+    // idle | checking | none | available | downloading | preparing | ready | error
     this.state = { status: 'idle', version: '', notes: '', percent: 0, error: '', checkedAt: 0 };
     this.found = null;
     this.file = null;
@@ -57,7 +58,7 @@ class Updater extends EventEmitter {
   }
 
   async check() {
-    if (['checking', 'downloading', 'ready'].includes(this.state.status)) return this.state;
+    if (['checking', 'downloading', 'preparing', 'ready'].includes(this.state.status)) return this.state;
     this.set({ status: 'checking', error: '' });
     try {
       const res = await this.request((o) => http.get(this.opts.feed, { ...o, timeout: 15000, maxSize: 1 << 20 }));
@@ -84,16 +85,21 @@ class Updater extends EventEmitter {
   }
 
   async download() {
-    if (!this.found || ['downloading', 'ready'].includes(this.state.status)) return this.state;
+    if (!this.found || ['downloading', 'preparing', 'ready'].includes(this.state.status)) return this.state;
     const f = this.found;
     const dest = path.join(this.opts.dir, f.name);
     this.set({ status: 'downloading', percent: 0, error: '' });
     try {
       fs.mkdirSync(this.opts.dir, { recursive: true });
+      this.cleanup(f.name);
       // Файл с прошлого раза годится, если сумма совпала.
       if (!(await this.matches(dest, f))) {
         await this.request((o) => this.fetchFile(f, dest, o));
         if (!(await this.matches(dest, f))) throw new Error('Контрольная сумма не совпала, файл удалён');
+      }
+      if (this.opts.prepare) {
+        this.set({ status: 'preparing', percent: 100 });
+        await this.opts.prepare(dest);
       }
       this.file = dest;
       this.set({ status: 'ready', percent: 100 });
@@ -154,8 +160,13 @@ class Updater extends EventEmitter {
     fs.renameSync(part, dest);
   }
 
-  cleanup() {
-    fs.rmSync(this.opts.dir, { recursive: true, force: true, maxRetries: 3 });
+  // Скачанное, но не установленное обновление остаётся до следующего раза.
+  cleanup(keep = '') {
+    let names = [];
+    try {
+      names = fs.readdirSync(this.opts.dir);
+    } catch { /* папки ещё нет */ }
+    for (const n of names) if (n !== keep) fs.rmSync(path.join(this.opts.dir, n), { recursive: true, force: true, maxRetries: 3 });
   }
 }
 

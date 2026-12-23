@@ -165,7 +165,9 @@ async function portable(w, arch) {
 async function update(page, w, dir, name) {
   const before = versionIn(dir);
   await page.call('updateCheck');
+  const t = Date.now();
   await page.call('updateDownload');
+  log(`${name}: обновление скачано и подготовлено за ${((Date.now() - t) / 1000).toFixed(1)} с`);
   await page.until('/скачана/.test(document.getElementById("notice").textContent)', 90000);
   await page.shot(path.join(out, `update-${name === 'портативная' ? 'portable' : 'setup'}.png`));
   page.eval('document.querySelector("#notice button").click()').catch(() => {});
@@ -240,7 +242,13 @@ async function tun(w) {
     log(`TUN: запрос без прокси: ${answer}`);
     const real = await psAsync("try { (New-Object Net.WebClient).DownloadString('http://www.gstatic.com/generate_204').Length; 'ok' } catch { $_.Exception.Message }");
     log(`TUN: настоящий сайт: ${real.replace(/\s+/g, ' ')}`);
-    await delay(1500);
+    // Файл качается без прокси. Если он прошёл через TUN, его увидит счётчик ядра.
+    const before = (await page.call('state')).value.traffic.downTotal;
+    const size = Number(await psAsync("[Net.ServicePointManager]::SecurityProtocol='Tls12'; (New-Object Net.WebClient).DownloadData('https://registry.npmjs.org/typescript/-/typescript-5.0.4.tgz').Length"));
+    await delay(2500);
+    const grown = (await page.call('state')).value.traffic.downTotal - before;
+    log(`TUN: скачано ${size} байт, через сервер прошло ${grown}`);
+    assert.ok(size > 5e6 && grown >= size, 'файл должен пройти через TUN');
     await page.shot(path.join(out, 'tun.png'));
     const { value } = await page.call('state');
     log(`TUN: проверка ${JSON.stringify(value.state.conn.check)}, трафик ${JSON.stringify(value.traffic)}`);

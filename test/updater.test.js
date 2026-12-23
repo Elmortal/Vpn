@@ -104,6 +104,32 @@ test('скачивание проверяет контрольную сумму'
   }
 });
 
+test('подготовка идёт до готовности, отложенный файл не качается заново', async () => {
+  const f = await feedServer(Buffer.from('новая версия'));
+  try {
+    const dir = tmp();
+    const seen = [];
+    const mk = () => {
+      const u = new Updater({ feed: f.feed, version: '1.0.0', kind: 'portable', arch: 'x64', dir, prepare: async (file) => { seen.push(['prepare', fs.existsSync(file)]); } });
+      u.on('state', (s) => seen.push(s.status));
+      return u;
+    };
+    fs.writeFileSync(path.join(dir, 'старый.zip'), 'x');
+    const a = mk();
+    await a.check();
+    assert.equal((await a.download()).status, 'ready');
+    assert.deepEqual(seen.filter((x) => x !== 'downloading').slice(-3), ['preparing', ['prepare', true], 'ready']);
+    assert.equal(fs.existsSync(path.join(dir, 'старый.zip')), false);
+    const loads = f.hits();
+    const b = mk();
+    await b.check();
+    assert.equal((await b.download()).status, 'ready');
+    assert.equal(f.hits(), loads);
+  } finally {
+    f.close();
+  }
+});
+
 test('своя или старая версия не предлагается', async () => {
   const f = await feedServer(Buffer.from('x'));
   try {

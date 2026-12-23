@@ -77,6 +77,9 @@ module.exports = async function start(args) {
   });
   const windowFile = new JsonFile(path.join(dataDir, 'window.json'));
   const resumeFile = new JsonFile(path.join(dataDir, 'resume.json'));
+  // Портативная версия распаковывается заранее, чтобы кнопка «Обновить»
+  // срабатывала сразу.
+  let staged = '';
   const updater = new Updater({
     feed: FEED,
     version: pkg.version,
@@ -84,6 +87,7 @@ module.exports = async function start(args) {
     arch: process.arch === 'ia32' ? 'ia32' : 'x64',
     dir: path.join(dataDir, 'update'),
     proxy: () => (svc.conn.status === 'on' ? { host: '127.0.0.1', port: svc.livePort } : null),
+    prepare: portable ? async (file) => { staged = await stage(file, path.join(dataDir, 'update'), ofs); } : null,
   });
 
   let win = null;
@@ -182,7 +186,7 @@ module.exports = async function start(args) {
 
   let trayKey = '';
   function refreshTray(s = svc.snapshot()) {
-    if (!tray) return;
+    if (!tray || quitting) return;
     const cur = svc.current();
     const key = [s.conn.status, s.selected, cur && cur.name, s.groups.length, svc.all().length].join('|');
     if (key === trayKey) return;
@@ -274,10 +278,9 @@ module.exports = async function start(args) {
     if (svc.isActive()) resumeFile.write({ connect: true });
     const { file } = updater;
     if (portable) {
-      const from = await stage(file, updater.opts.dir, ofs);
-      const exe = path.join(from, path.basename(process.execPath));
+      const exe = path.join(staged, path.basename(process.execPath));
       await svc.disconnect();
-      spawn(exe, [`--apply-update=${exeDir}`, `--wait=${process.pid}`], { cwd: from, detached: true, stdio: 'ignore' }).unref();
+      spawn(exe, [`--apply-update=${exeDir}`, `--wait=${process.pid}`], { cwd: staged, detached: true, stdio: 'ignore' }).unref();
     } else {
       const flags = ['/S', '--updated', '--force-run'];
       await svc.disconnect();
@@ -301,6 +304,7 @@ module.exports = async function start(args) {
     if (!svc.settings.autoUpdate || !app.isPackaged) return;
     const s = await updater.check();
     if (s.status === 'available') await updater.download();
+    else if (s.status === 'none') updater.cleanup();
   }
 
   // ---------- вызовы из окна ----------
@@ -396,7 +400,11 @@ module.exports = async function start(args) {
     quitting = true;
     if (!now) await Promise.race([svc.shutdown(), delay(9000)]);
     helper.stop();
+    // Служба ещё может прислать последние события.
+    svc.removeAllListeners();
+    updater.removeAllListeners();
     if (tray) tray.destroy();
+    tray = null;
     if (win && !win.isDestroyed()) win.destroy();
     app.exit(0);
   }
@@ -451,7 +459,7 @@ module.exports = async function start(args) {
 
   // Временные файлы прошлого обновления ещё может держать закрывающийся процесс.
   setTimeout(() => {
-    if (!['downloading', 'ready'].includes(updater.state.status)) {
+    if (args.flags.has('updated') && !['downloading', 'preparing', 'ready'].includes(updater.state.status)) {
       try {
         updater.cleanup();
       } catch { /* уберём в следующий раз */ }

@@ -122,6 +122,14 @@ const cases = {
     });
     return { srv, link: `hy2://pw@127.0.0.1:${srv.port}/?sni=test.volna&pinSHA256=${c.sha256}&obfs=salamander&obfs-password=obfspass#h` };
   },
+  'Hysteria2 со сменой портов': async (c) => {
+    const srv = await S.xrayServer({
+      protocol: 'hysteria', settings: { version: 2, clients: [{ auth: 'pw', email: 'a' }] },
+      streamSettings: { network: 'hysteria', security: 'tls', tlsSettings: { certificates: [c.json], alpn: ['h3'] }, hysteriaSettings: { version: 2, auth: 'pw' } },
+    });
+    // Основной порт закрыт: ответить может только порт из mport.
+    return { srv, link: `hy2://pw@127.0.0.1:9/?sni=test.volna&pinSHA256=${c.sha256}&mport=${srv.port}-${srv.port}#hop` };
+  },
   'SOCKS с паролем': async () => {
     const srv = await S.xrayServer({ protocol: 'socks', settings: { auth: 'password', accounts: [{ user: 'a', pass: 'b' }] } });
     return { srv, link: `socks://${Buffer.from('a:b').toString('base64')}@127.0.0.1:${srv.port}#so` };
@@ -141,6 +149,29 @@ for (const [name, make] of Object.entries(cases)) {
     }
   });
 }
+
+test('трафик проходит: WireGuard', { skip, timeout: 40000 }, async () => {
+  const web = await S.webServer();
+  const server = S.wgKeys();
+  const client = S.wgKeys();
+  const psk = Buffer.alloc(32, 9).toString('base64');
+  const srv = await S.xrayServer(
+    { protocol: 'wireguard', settings: { secretKey: server.privateKey, address: ['10.9.0.1/32'], noKernelTun: true, peers: [{ publicKey: client.publicKey, preSharedKey: psk, allowedIPs: ['10.9.0.2/32'] }] } },
+    { ...S.allowAll, settings: { ...S.allowAll.settings, redirect: `127.0.0.1:${web.port}` } },
+  );
+  const port = await freePort();
+  const core = new CoreProcess(S.xray);
+  try {
+    const link = `wireguard://${enc(client.privateKey)}@127.0.0.1:${srv.port}?publickey=${enc(server.publicKey)}&presharedkey=${enc(psk)}&address=${enc('10.9.0.2/32')}&mtu=1380&reserved=0,0,0#wg`;
+    await core.start(buildConfig(parseLink(link), defaults(), { port, metricsPort: await freePort() }), { port });
+    const r = await http.get('http://9.9.9.9/', { proxy: { host: '127.0.0.1', port }, timeout: 12000 });
+    assert.equal(r.body.toString(), 'volna-ok');
+  } finally {
+    await core.stop();
+    await srv.close();
+    web.close();
+  }
+});
 
 test('фрагментация TLS не ломает подключение', { skip, timeout: 40000 }, async () => {
   const { srv, link } = await cases['Trojan TLS'](S.cert());
