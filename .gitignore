@@ -1,5 +1,7 @@
 node_modules/
 dist/
+dist-check/
+e2e/
 release*/
 resources/core/
 src/renderer/vendor/

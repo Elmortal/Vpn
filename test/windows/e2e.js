@@ -4,7 +4,7 @@
 //   node test/windows/e2e.js <папка релиза> <папка следующей версии> [tun]
 
 const assert = require('node:assert');
-const { execFileSync, spawn } = require('child_process');
+const { execFile, execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const http = require('http');
 const path = require('path');
@@ -23,6 +23,13 @@ const log = (t) => {
 };
 
 const ps = (cmd) => execFileSync('powershell', ['-NoProfile', '-Command', cmd], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: 40000 }).trim();
+// Веб-сервер проверки живёт в этом же процессе, поэтому запросы к нему
+// нельзя ждать синхронно.
+const psAsync = (cmd) => new Promise((resolve) => {
+  execFile('powershell', ['-NoProfile', '-Command', `[Console]::OutputEncoding=[Text.Encoding]::UTF8; ${cmd}`], { encoding: 'utf8', timeout: 40000 }, (e, out, err) => {
+    resolve(e ? `ошибка: ${String(err || e.message).split('\n')[0]}` : out.trim());
+  }).stdin.end();
+});
 function reg(key, name) {
   try {
     return (execFileSync('reg', ['query', key, ...(name ? ['/v', name] : ['/ve'])], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).match(/REG_\w+\s+(.*)/) || [, ''])[1].trim();
@@ -92,13 +99,7 @@ async function world() {
   };
 }
 
-const viaSystemProxy = (w) => {
-  try {
-    return ps(`[Console]::OutputEncoding=[Text.Encoding]::UTF8; $c=New-Object Net.WebClient; $c.Encoding=[Text.Encoding]::UTF8; $c.DownloadString('http://${HOST}:${w.webPort}/')`);
-  } catch (e) {
-    return `ошибка: ${String(e.stderr || e.message).split('\n')[0]}`;
-  }
-};
+const viaSystemProxy = (w) => psAsync(`$c=New-Object Net.WebClient; $c.Encoding=[Text.Encoding]::UTF8; $c.DownloadString('http://${HOST}:${w.webPort}/')`);
 
 function launch(exe, w, extra = []) {
   return spawn(exe, ['--remote-debugging-port=9333', ...extra], { env: { ...process.env, VOLNA_FEED: w.feed }, detached: true, stdio: 'ignore' });
@@ -110,7 +111,7 @@ async function connectByHand(page, w, name) {
   await page.eval('document.getElementById("power").click()');
   await page.until('document.getElementById("sea").dataset.state === "on"');
   assert.match(proxy(), /^127\.0\.0\.1:\d+$/);
-  assert.equal(viaSystemProxy(w), 'через vpn');
+  assert.equal(await viaSystemProxy(w), 'через vpn');
   log(`${name}: подключилась, системный прокси ${proxy()}, запрос прошёл через сервер`);
 }
 
@@ -177,7 +178,7 @@ async function update(page, w, dir, name) {
   }, 120000);
   page.close();
   await until('подключение восстановлено после обновления', () => proxy() !== '', 60000);
-  assert.equal(viaSystemProxy(w), 'через vpn');
+  assert.equal(await viaSystemProxy(w), 'через vpn');
   log(`${name}: обновилась ${before} → ${versionIn(dir)}, подключение восстановлено`);
   desktop(`after-update-${name === 'портативная' ? 'portable' : 'setup'}.png`);
 }
@@ -235,9 +236,9 @@ async function tun(w) {
     log(`TUN: маршруты во время: ${routes()}`);
     assert.equal(proxy(), '', 'в режиме TUN системный прокси не нужен');
     // Без прокси: имя знает только сервер, значит, ответ пришёл через TUN.
-    const answer = viaSystemProxy(w);
+    const answer = await viaSystemProxy(w);
     log(`TUN: запрос без прокси: ${answer}`);
-    const real = ps("try { (New-Object Net.WebClient).DownloadString('http://www.gstatic.com/generate_204').Length; 'ok' } catch { $_.Exception.Message }");
+    const real = await psAsync("try { (New-Object Net.WebClient).DownloadString('http://www.gstatic.com/generate_204').Length; 'ok' } catch { $_.Exception.Message }");
     log(`TUN: настоящий сайт: ${real.replace(/\s+/g, ' ')}`);
     await delay(1500);
     await page.shot(path.join(out, 'tun.png'));

@@ -39,8 +39,12 @@ jobs:
           node --test test/windows/helper.test.js 2>&1 | tee e2e/helper.txt
           VOLNA_TEST_ARCH=ia32 node --test test/windows/helper.test.js 2>&1 | tee e2e/helper32.txt
       - name: Сборка
+        id: pack
         shell: bash
-        run: node scripts/package.js 2>&1 | tee e2e/package.txt
+        run: |
+          node scripts/package.js 2>&1 | tee e2e/package.txt
+          7z x release/*-portable-x64.zip -odist-check/x64 > /dev/null
+          7z x release/*-portable-x86.zip -odist-check/x86 > /dev/null
       - name: Следующая версия для проверки обновления
         shell: bash
         env:
@@ -49,7 +53,11 @@ jobs:
           VOLNA_ONLY: update,portable
           VOLNA_OUT: release-next
         run: node scripts/package.js 2>&1 | tee e2e/package-next.txt
+      - name: Файлы подходят для Windows 7
+        shell: bash
+        run: node test/windows/win7.js dist-check 2>&1 | tee e2e/win7.txt
       - name: Проверка на Windows
+        if: ${{ !cancelled() && steps.pack.outcome == 'success' }}
         timeout-minutes: 15
         shell: bash
         run: node test/windows/e2e.js release release-next
@@ -66,6 +74,7 @@ jobs:
 
   tun:
     needs: build
+    if: ${{ !cancelled() }}
     runs-on: windows-2022
     timeout-minutes: 15
     env:
