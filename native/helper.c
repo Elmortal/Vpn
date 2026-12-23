@@ -390,17 +390,24 @@ static void cmdTrack(DWORD pid) {
     replyErr(ERROR_NOT_ENOUGH_MEMORY);
 }
 
-// Ctrl+C в скрытую консоль ядра: так оно закрывается само и возвращает
-// сетевые настройки. TerminateProcess этого не даёт.
+static BOOL WINAPI ignoreConsole(DWORD type) {
+    (void)type;
+    return TRUE;
+}
+
+// Ctrl+Break в скрытую консоль ядра: так оно закрывается само и возвращает
+// сетевые настройки. TerminateProcess этого не даёт. Ctrl+C не годится: его
+// запрет процессы наследуют от того, кто запустил программу.
 static BOOL interruptProcess(DWORD pid, DWORD wait) {
     Tracked *t = findTracked(pid);
     if (!t) return FALSE;
     FreeConsole();
     if (!AttachConsole(pid)) return FALSE;
-    SetConsoleCtrlHandler(NULL, TRUE);
-    BOOL sent = GenerateConsoleCtrlEvent(CTRL_C_EVENT, 0);
+    SetConsoleCtrlHandler(ignoreConsole, TRUE);
+    BOOL sent = GenerateConsoleCtrlEvent(CTRL_BREAK_EVENT, 0);
     BOOL gone = sent && WaitForSingleObject(t->handle, wait) == WAIT_OBJECT_0;
     FreeConsole();
+    SetConsoleCtrlHandler(ignoreConsole, FALSE);
     return gone;
 }
 
@@ -511,7 +518,6 @@ int wmain(int argc, WCHAR **argv) {
     }
     // При завершении работы Windows закрывать нас в числе последних.
     SetProcessShutdownParameters(0x100, SHUTDOWN_NORETRY);
-    SetConsoleCtrlHandler(NULL, TRUE);
     hello();
 
     HANDLE in = GetStdHandle(STD_INPUT_HANDLE);

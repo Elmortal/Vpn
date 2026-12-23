@@ -31,7 +31,7 @@ jobs:
         shell: cmd
         run: scripts\helper.cmd
       - name: Тесты
-        id: tests
+        timeout-minutes: 6
         shell: bash
         run: |
           mkdir -p e2e
@@ -50,6 +50,7 @@ jobs:
           VOLNA_OUT: release-next
         run: node scripts/package.js 2>&1 | tee e2e/package-next.txt
       - name: Проверка на Windows
+        timeout-minutes: 15
         shell: bash
         run: node test/windows/e2e.js release release-next
       - uses: actions/upload-artifact@v4

@@ -100,15 +100,18 @@ test('отключение питания: настройки возвращае
   });
 });
 
-test('ядро закрывается само по Ctrl+C', { skip: !S.xray }, async () => {
+test('ядро закрывается само по просьбе помощника', { skip: !S.xray }, async (t) => {
   const h = new Helper(exe);
   await h.start();
   const core = new CoreProcess(S.xray, h);
+  t.after(() => {
+    if (core.child) core.child.kill('SIGKILL');
+    h.stop();
+  });
   const port = await freePort();
   await core.start({ log: { logLevel: 'warning' }, inbounds: [{ listen: '127.0.0.1', port, protocol: 'mixed', settings: {} }], outbounds: [{ protocol: 'freedom', settings: {} }] }, { port });
   const { pid } = core.child;
   assert.equal(await h.interrupt(pid), true);
   await delay(200);
   assert.equal(core.running, false);
-  h.stop();
 });
