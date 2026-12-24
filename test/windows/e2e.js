@@ -150,13 +150,13 @@ async function portable(w, arch) {
   log(`портативная ${arch}: замеры ${pings.join(', ')}`);
   assert.equal(fs.existsSync(path.join(process.env.APPDATA, 'Vantage')), false, 'портативная версия не должна писать в профиль');
 
-  if (arch === 'x64') {
+  if (arch === 'x64' || mode === 'github') {
     // Снятая задача не должна оставить компьютер без интернета.
     execFileSync('taskkill', ['/F', '/PID', String(app.pid)], { stdio: 'ignore' });
     page.close();
     await until('прокси возвращён после снятия задачи', () => proxy() === '');
     await until('ядро закрыто', () => running('xray.exe') === 1); // остаётся только сервер
-    log('портативная x64: после снятия задачи прокси возвращён, ядро закрыто');
+    log(`портативная ${arch}: после снятия задачи прокси возвращён, ядро закрыто`);
 
     launch(exe, w);
     page = await Page.open(9333);
@@ -186,7 +186,7 @@ async function portable(w, arch) {
       check = (await page.call('state')).value.state.conn.check;
       return check && check.state !== 'pending';
     }, 40000);
-    if (mode !== 'github') assert.equal(check.state, 'fail', 'нерабочий сервер выглядит рабочим');
+    assert.equal(check.state, 'fail', 'нерабочий сервер выглядит рабочим');
     log(`портативная x86: нерабочий сервер: ${check.reason || check.state}`);
     page.close();
     await close(exe);

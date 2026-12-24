@@ -3,6 +3,9 @@ on:
   push:
     branches: ['**']
   workflow_dispatch:
+    inputs:
+      from:
+        description: 'Только проверить обновление с этой версии до последней, например v1.0.1'
 
 permissions:
   contents: write
@@ -13,6 +16,7 @@ concurrency:
 
 jobs:
   build:
+    if: ${{ !inputs.from }}
     # Образ 2022 выбран намеренно: его компилятор ещё собирает под Windows 7.
     runs-on: windows-2022
     timeout-minutes: 60
@@ -74,7 +78,7 @@ jobs:
 
   tun:
     needs: build
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && !inputs.from }}
     runs-on: windows-2022
     timeout-minutes: 15
     env:
@@ -133,11 +137,12 @@ jobs:
   ota:
     # Прошлая версия из релиза обновляется до новой с GitHub, как у пользователей.
     needs: release
-    if: needs.release.outputs.previous != ''
+    if: ${{ !cancelled() && (inputs.from || needs.release.outputs.previous) }}
     runs-on: windows-2022
     timeout-minutes: 20
     env:
       GH_TOKEN: ${{ github.token }}
+      FROM: ${{ inputs.from || needs.release.outputs.previous }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -148,7 +153,7 @@ jobs:
       - run: node scripts/core.js
       - shell: bash
         run: |
-          gh release download "${{ needs.release.outputs.previous }}" --dir previous
+          gh release download "$FROM" --dir previous
           gh release download --pattern latest.json --dir current
           node test/windows/e2e.js previous current github
       - name: Отчёт
