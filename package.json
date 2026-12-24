@@ -1,7 +1,7 @@
 {
   "name": "vantage",
   "productName": "Vantage",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "VPN-клиент для Windows 7 и новее на ядре Xray",
   "author": "Elmortal",
   "private": true,

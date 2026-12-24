@@ -61,8 +61,11 @@ async function open(url, opts) {
   let req;
   if (opts.proxy && secure) {
     const raw = await connectTunnel(opts.proxy, u.hostname, port, timeout);
-    const socket = tls.connect({ socket: raw, servername: /^[\d.]+$|:/.test(host) ? undefined : host, ca: opts.ca });
-    req = https.request({ host, port, path: u.pathname + u.search, method: 'GET', headers, agent: false, createConnection: () => socket });
+    const socket = tls.connect({ socket: raw, host, servername: /^[\d.]+$|:/.test(host) ? undefined : host, ca: opts.ca });
+    // Обрыв после ответа, например при отключении VPN, уже никого не касается.
+    for (const s of [raw, socket]) s.on('error', () => {});
+    // Без agent: с ним Node не смотрит на createConnection и идёт мимо прокси.
+    req = https.request({ host, port, path: u.pathname + u.search, method: 'GET', headers, createConnection: () => socket });
   } else if (opts.proxy) {
     req = http.request({
       host: opts.proxy.host, port: opts.proxy.port, path: url, method: 'GET',
@@ -80,7 +83,7 @@ async function open(url, opts) {
       opts.signal.addEventListener('abort', () => req.destroy(new HttpError('Отменено', 'ECANCELED')), { once: true });
     }
     req.once('response', resolve);
-    req.once('error', reject);
+    req.on('error', reject);
     req.end();
   });
 }
